@@ -72,7 +72,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
       status: "pending",
     };
     this.agents.set(agentId, status);
-    this.emit("agentStatusChange", status);
+    this.emit("agentStatusChange", { ...status });
   }
 
   updateAgentStatus(
@@ -124,6 +124,13 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
     this.totalTokens.output += tokens.output - prev.output;
     this.previousTokens.set(agentId, { input: tokens.input, output: tokens.output });
 
+    this.emit("tokenUpdate", { ...this.totalTokens });
+    this.emit("agentStatusChange", { ...agent });
+  }
+
+  /** Set base token count (e.g. from orchestrator) before agents run. Agent deltas add on top. */
+  setBaseTokens(tokens: { input: number; output: number }): void {
+    this.totalTokens = { ...tokens };
     this.emit("tokenUpdate", { ...this.totalTokens });
   }
 

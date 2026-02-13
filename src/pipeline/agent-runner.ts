@@ -8,6 +8,7 @@ import { createBaseTools, createExtendedTools, type BaseTools, type ExtendedTool
 import { getRelevantFilePaths } from "../ingestion/context-selector.js";
 import { debugLog } from "../utils/debug.js";
 import { getErrorMessage } from "../utils/format.js";
+import { estimateTokens } from "../ingestion/token-budget.js";
 import type { AgentId, AgentDefinition, SubReport } from "../types/index.js";
 import type { OpenReportConfig } from "../config/schema.js";
 
@@ -187,6 +188,8 @@ ${fileContentBlock}
 Produce your project overview now.`;
 
   try {
+    const estimatedInputTokens = estimateTokens(prompt);
+
     const fullText = await withRetry(async () => {
       const result = await streamText({
         model,
@@ -197,13 +200,26 @@ Produce your project overview now.`;
         abortSignal: signal,
       });
 
+      let outputCharCount = 0;
       const throttle = createStreamThrottle((preview) => {
         progress.setPhaseDetail(preview);
+        progress.setBaseTokens({
+          input: estimatedInputTokens,
+          output: Math.ceil(outputCharCount / 4),
+        });
       });
 
       for await (const chunk of result.textStream) {
+        outputCharCount += chunk.length;
         throttle.push(chunk);
       }
+
+      // Set final token count from actual usage
+      const usage = await result.usage;
+      progress.setBaseTokens({
+        input: usage.promptTokens || estimatedInputTokens,
+        output: usage.completionTokens || Math.ceil(outputCharCount / 4),
+      });
 
       return throttle.getFullText();
     });
@@ -322,13 +338,20 @@ ${buildAnalysisPrompt(agentId, agentDef.name, "")}`;
       });
 
       const pendingChunks: string[] = [];
+      const estimatedInputTokens = estimateTokens(prompt);
+      let outputCharCount = 0;
       const throttle = createStreamThrottle((preview) => {
         progress.updateAgentStatus(agentId, "running", preview);
         progress.addStreamText(pendingChunks.join(""), agentId);
+        progress.updateAgentTokens(agentId, {
+          input: estimatedInputTokens,
+          output: Math.ceil(outputCharCount / 4),
+        });
         pendingChunks.length = 0;
       });
 
       for await (const chunk of result.textStream) {
+        outputCharCount += chunk.length;
         pendingChunks.push(chunk);
         throttle.push(chunk);
       }

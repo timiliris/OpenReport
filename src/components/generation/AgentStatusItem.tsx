@@ -73,21 +73,23 @@ export const AgentStatusItem = React.memo(function AgentStatusItem({
         </Text>
       </Box>
 
-      {/* Duration */}
-      {duration > 0 && (
-        <Box width={timeWidth} justifyContent="flex-end">
+      {/* Duration — always rendered to keep columns aligned with header */}
+      <Box width={timeWidth} justifyContent="flex-end">
+        {duration > 0 && (
           <Text color="gray" dimColor>
             {formatDuration(duration)}
           </Text>
-        </Box>
-      )}
+        )}
+      </Box>
 
-      {/* Tokens (hidden in compact mode) */}
-      {tokenStr && !isCompact && (
+      {/* Tokens — always rendered (when not compact) to keep columns aligned */}
+      {!isCompact && (
         <Box width={tokenWidth} justifyContent="flex-end">
-          <Text color="gray" dimColor>
-            {tokenStr}
-          </Text>
+          {tokenStr ? (
+            <Text color="gray" dimColor>
+              {tokenStr}
+            </Text>
+          ) : null}
         </Box>
       )}
     </Box>
