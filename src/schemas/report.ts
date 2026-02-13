@@ -23,7 +23,11 @@ export const SubReportSchema = z.object({
         .default({ input: 0, output: 0 }),
       duration: z.number().default(0),
     })
-    .default({}),
+    .default(() => ({
+      filesAnalyzed: 0,
+      tokensUsed: { input: 0, output: 0 },
+      duration: 0,
+    })),
 });
 
 export const FindingSummarySchema = z.object({

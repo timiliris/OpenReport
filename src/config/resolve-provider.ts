@@ -1,4 +1,4 @@
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { OpenReportConfig } from "./schema.js";
 import type { ProviderRegistry } from "./providers.js";
 import { detectInstalledClis } from "./cli-detection.js";
@@ -6,7 +6,7 @@ import { ProviderError } from "../errors.js";
 import { debugLog } from "../utils/debug.js";
 
 export interface ResolvedProvider {
-  model: LanguageModelV1;
+  model: LanguageModelV2;
   effectiveProvider: string;
   effectiveModel: string;
   warnings: string[];
@@ -33,7 +33,7 @@ export async function resolveProvider(
     effectiveModel = detectedClis[0].defaultModel;
   }
 
-  let model: LanguageModelV1;
+  let model: LanguageModelV2;
   try {
     const provider = registry.getProvider(effectiveProvider);
     if (provider) {

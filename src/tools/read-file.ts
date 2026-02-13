@@ -7,7 +7,7 @@ export function createReadFileTool(projectRoot: string) {
   return tool({
     description:
       "Read the contents of a file. Path must be relative to the project root. Can optionally read a specific range of lines.",
-    parameters: z.object({
+    inputSchema: z.object({
       path: z.string().describe("Relative file path from project root"),
       maxLines: z
         .number()

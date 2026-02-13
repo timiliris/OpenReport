@@ -65,13 +65,13 @@ export function extractSubReport(
   agentName: string,
   text: string,
   filesAnalyzed: number,
-  usage?: { promptTokens: number; completionTokens: number }
+  usage?: { inputTokens?: number; outputTokens?: number; promptTokens?: number; completionTokens?: number }
 ): SubReport {
   const makeMeta = () => ({
     filesAnalyzed,
     tokensUsed: {
-      input: usage?.promptTokens || 0,
-      output: usage?.completionTokens || 0,
+      input: usage?.inputTokens || usage?.promptTokens || 0,
+      output: usage?.outputTokens || usage?.completionTokens || 0,
     },
     duration: 0,
   });

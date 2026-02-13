@@ -1,5 +1,5 @@
 import { streamText } from "ai";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import { ProgressTracker } from "./progress.js";
 import { combineReport, countFindings, type CombineOptions } from "./combiner.js";
 import { getAgentById, getAgentsForReportType } from "../agents/registry.js";
@@ -31,7 +31,7 @@ import { isCliModel } from "../config/cli-model.js";
 export interface RunPipelineOptions {
   projectRoot: string;
   reportType: string;
-  model: LanguageModelV1;
+  model: LanguageModelV2;
   modelId: string;
   config: OpenReportConfig;
   progress: ProgressTracker;
@@ -152,7 +152,7 @@ async function preReadFiles(
 // ── Phase 4: Orchestrator global analysis ─────────────────────────────
 
 async function runOrchestrator(
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
@@ -179,7 +179,7 @@ async function runOrchestrator(
 
 async function executeAgents(
   applicableAgents: AgentId[],
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   projectRoot: string,
   sharedContext: SharedContext,
   config: OpenReportConfig,
@@ -249,7 +249,7 @@ async function executeAgents(
 // ── Phase 5.5: Generate todo list from findings ───────────────────────
 
 async function executeTodoAgent(
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   subReports: SubReport[],
   config: OpenReportConfig,
   progress: ProgressTracker,
@@ -303,8 +303,7 @@ Generate the prioritized todo list based on these findings. Wrap your entire res
       const response = await streamText({
         model,
         prompt,
-        maxSteps: 1,
-        maxTokens: config.agents.maxTokens,
+        maxOutputTokens: config.agents.maxTokens,
         temperature: config.agents.temperature,
         abortSignal: signal,
       });
@@ -330,7 +329,7 @@ Generate the prioritized todo list based on these findings. Wrap your entire res
 // ── Phase 6: Generate executive summary ───────────────────────────────
 
 async function generateExecutiveSummary(
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   subReports: SubReport[],
   projectName: string,
   classification: ProjectClassification,
@@ -379,8 +378,7 @@ Be specific, reference actual findings, and provide actionable insights. Write 4
     const result = await streamText({
       model,
       prompt: summaryPrompt,
-      maxSteps: 1,
-      maxTokens: 2000,
+      maxOutputTokens: 2000,
       temperature: 0.3,
       abortSignal: signal,
     });

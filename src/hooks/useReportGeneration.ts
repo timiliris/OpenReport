@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { orchestrate } from "../agents/orchestrator.js";
 import { saveReport } from "../storage/report-store.js";
 import { getErrorMessage } from "../utils/format.js";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type {
   AgentStatus,
   PipelinePhase,
@@ -16,7 +16,7 @@ import type { ProgressTracker } from "../pipeline/progress.js";
 export interface UseReportGenerationOptions {
   projectRoot: string;
   reportType: string;
-  model: LanguageModelV1;
+  model: LanguageModelV2;
   modelId: string;
   config: OpenReportConfig;
   generateTodoList?: boolean;

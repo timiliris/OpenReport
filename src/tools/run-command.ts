@@ -87,7 +87,7 @@ export function createRunCommandTool(projectRoot: string) {
   return tool({
     description:
       "Run an allowed shell command in the project directory. Only safe, read-only commands are permitted (eslint, tsc --noEmit, npm audit, etc.).",
-    parameters: z.object({
+    inputSchema: z.object({
       command: z.string().describe("The shell command to execute"),
     }),
     execute: async ({ command }) => {

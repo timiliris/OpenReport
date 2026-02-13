@@ -1,4 +1,4 @@
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { OpenReportConfig } from "./schema.js";
 import { createCliModel } from "./cli-model.js";
 import { CLI_TOOLS } from "./cli-detection.js";
@@ -6,7 +6,7 @@ import { ProviderError } from "../errors.js";
 
 export interface ProviderEntry {
   id: string;
-  createModel: (modelId: string) => LanguageModelV1;
+  createModel: (modelId: string) => LanguageModelV2;
   defaultModel: string;
   type: "api" | "local" | "cli";
 }
@@ -21,7 +21,7 @@ const PROVIDER_DEFAULTS: Record<string, string> = {
 
 // ── Lazy-loaded SDK factory ──────────────────────────────────────────────
 
-type SdkFactory = (modelId: string) => LanguageModelV1;
+type SdkFactory = (modelId: string) => LanguageModelV2;
 type SdkCreator<T> = (opts: Record<string, unknown>) => T;
 
 function createSdkFactory<T>(
@@ -132,7 +132,7 @@ export function createProviderRegistry(config: OpenReportConfig) {
       return providers.get(id);
     },
 
-    getModel(config: OpenReportConfig): LanguageModelV1 {
+    getModel(config: OpenReportConfig): LanguageModelV2 {
       const provider = providers.get(config.defaultProvider);
       if (!provider) {
         throw new ProviderError(`Unknown provider: ${config.defaultProvider}`);
@@ -153,28 +153,28 @@ export function createProviderRegistry(config: OpenReportConfig) {
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>;
 
 // ── Lazy model proxy ────────────────────────────────────────────────────
-// Creates a LanguageModelV1 that only loads the SDK when doGenerate/doStream is called.
+// Creates a LanguageModelV2 that only loads the SDK when doGenerate/doStream is called.
 
 function createLazyModel(
   getSdk: () => Promise<SdkFactory>,
   modelId: string,
   providerId: string,
-): LanguageModelV1 {
-  let _resolved: LanguageModelV1 | null = null;
+): LanguageModelV2 {
+  let _resolved: LanguageModelV2 | null = null;
 
-  async function resolve(): Promise<LanguageModelV1> {
+  async function resolve(): Promise<LanguageModelV2> {
     if (!_resolved) {
       const sdk = await getSdk();
-      _resolved = sdk(modelId) as LanguageModelV1;
+      _resolved = sdk(modelId) as LanguageModelV2;
     }
     return _resolved;
   }
 
-  const base: LanguageModelV1 = {
-    specificationVersion: "v1",
+  const base: LanguageModelV2 = {
+    specificationVersion: "v2",
     provider: providerId,
     modelId,
-    defaultObjectGenerationMode: undefined,
+    supportedUrls: {},
 
     async doGenerate(options) {
       const model = await resolve();

@@ -7,7 +7,7 @@ export function createReadPackageJsonTool(projectRoot: string) {
   return tool({
     description:
       "Read and parse a package.json (or similar manifest) file. Returns structured data about dependencies, scripts, and metadata.",
-    parameters: z.object({
+    inputSchema: z.object({
       path: z
         .string()
         .default("package.json")

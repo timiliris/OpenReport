@@ -44,7 +44,7 @@ export function createGrepTool(projectRoot: string) {
   return tool({
     description:
       "Search for a regex pattern in project files. Returns matching lines with file paths and line numbers.",
-    parameters: z.object({
+    inputSchema: z.object({
       pattern: z.string().describe("Regex pattern to search for"),
       filePattern: z
         .string()

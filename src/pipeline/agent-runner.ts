@@ -1,5 +1,5 @@
-import { generateText, streamText } from "ai";
-import type { LanguageModelV1 } from "ai";
+import { generateText, streamText, stepCountIs } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import { ProgressTracker } from "./progress.js";
 import { extractSubReport } from "./extraction.js";
 import { buildFileContentBlock, type SharedContext } from "./context.js";
@@ -170,7 +170,7 @@ This overview will be provided to specialized agents (security, performance, cod
 Output your analysis as plain markdown (no JSON, no tags).`;
 
 export async function runOrchestratorAgent(
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
@@ -194,8 +194,7 @@ Produce your project overview now.`;
       const result = await streamText({
         model,
         prompt,
-        maxSteps: 1,
-        maxTokens: config.agents.maxTokens,
+        maxOutputTokens: config.agents.maxTokens,
         temperature: 0.3,
         abortSignal: signal,
       });
@@ -217,8 +216,8 @@ Produce your project overview now.`;
       // Set final token count from actual usage
       const usage = await result.usage;
       progress.setBaseTokens({
-        input: usage.promptTokens || estimatedInputTokens,
-        output: usage.completionTokens || Math.ceil(outputCharCount / 4),
+        input: usage.inputTokens || estimatedInputTokens,
+        output: usage.outputTokens || Math.ceil(outputCharCount / 4),
       });
 
       return throttle.getFullText();
@@ -237,7 +236,7 @@ Produce your project overview now.`;
 
 export async function runAgentWithTools(
   agentId: AgentId,
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   projectRoot: string,
   sharedContext: SharedContext,
   config: OpenReportConfig,
@@ -263,9 +262,9 @@ export async function runAgentWithTools(
       system: agentDef.systemPrompt,
       prompt: buildAnalysisPrompt(agentId, agentDef.name, contextWithFiles),
       tools,
-      maxSteps,
+      stopWhen: stepCountIs(maxSteps),
       temperature: config.agents.temperature,
-      maxTokens: config.agents.maxTokens,
+      maxOutputTokens: config.agents.maxTokens,
       abortSignal: signal,
       onStepFinish: (step) => {
         if (step.text) {
@@ -274,8 +273,8 @@ export async function runAgentWithTools(
         }
         if (step.usage) {
           progress.updateAgentTokens(agentId, {
-            input: step.usage.promptTokens,
-            output: step.usage.completionTokens,
+            input: step.usage.inputTokens ?? 0,
+            output: step.usage.outputTokens ?? 0,
           });
         }
       },
@@ -301,7 +300,7 @@ export async function runAgentWithTools(
 
 export async function runAgentWithCli(
   agentId: AgentId,
-  model: LanguageModelV1,
+  model: LanguageModelV2,
   projectRoot: string,
   sharedContext: SharedContext,
   config: OpenReportConfig,
@@ -331,9 +330,8 @@ ${buildAnalysisPrompt(agentId, agentDef.name, "")}`;
       const result = await streamText({
         model,
         prompt,
-        maxSteps: 1,
         temperature: config.agents.temperature,
-        maxTokens: config.agents.maxTokens,
+        maxOutputTokens: config.agents.maxTokens,
         abortSignal: signal,
       });
 
@@ -362,8 +360,8 @@ ${buildAnalysisPrompt(agentId, agentDef.name, "")}`;
     });
 
     progress.updateAgentTokens(agentId, {
-      input: usage.promptTokens,
-      output: usage.completionTokens,
+      input: usage.inputTokens ?? 0,
+      output: usage.outputTokens ?? 0,
     });
 
     const subReport = extractSubReport(

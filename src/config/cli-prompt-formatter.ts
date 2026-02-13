@@ -1,10 +1,10 @@
-import type { LanguageModelV1CallOptions } from "ai";
+import type { LanguageModelV2CallOptions } from "@ai-sdk/provider";
 import { debugLog } from "../utils/debug.js";
 
 // ── Prompt formatting ───────────────────────────────────────────────────
 
 export function formatUserPrompt(
-  prompt: LanguageModelV1CallOptions["prompt"]
+  prompt: LanguageModelV2CallOptions["prompt"]
 ): string {
   const parts: string[] = [];
 
@@ -30,7 +30,11 @@ export function formatUserPrompt(
       case "tool":
         for (const part of msg.content) {
           parts.push(
-            `[Tool result for ${part.toolCallId}]\n${JSON.stringify(part.result)}`
+            `[Tool result for ${part.toolCallId}]\n${JSON.stringify(
+              part.output && typeof part.output === "object" && "value" in part.output
+                ? part.output.value
+                : part.output
+            )}`
           );
         }
         break;
@@ -41,9 +45,9 @@ export function formatUserPrompt(
 }
 
 export function formatToolsForPrompt(
-  mode: LanguageModelV1CallOptions["mode"]
+  tools: LanguageModelV2CallOptions["tools"]
 ): string {
-  if (mode.type !== "regular" || !mode.tools || mode.tools.length === 0) {
+  if (!tools || tools.length === 0) {
     return "";
   }
 
@@ -53,9 +57,9 @@ export function formatToolsForPrompt(
   text +=
     '```json\n{"tool_calls": [{"id": "call_1", "name": "toolName", "arguments": {...}}]}\n```\n\n';
 
-  for (const tool of mode.tools) {
+  for (const tool of tools) {
     if (tool.type === "function") {
-      text += `### ${tool.name}\n${tool.description || ""}\nParameters: ${JSON.stringify(tool.parameters)}\n\n`;
+      text += `### ${tool.name}\n${tool.description || ""}\nParameters: ${JSON.stringify(tool.inputSchema)}\n\n`;
     }
   }
 
@@ -102,8 +106,8 @@ export function parseToolCalls(text: string): ParsedToolCall[] | undefined {
  * Build the full prompt from SDK call options.
  * Shared between doGenerate and doStream to avoid duplication.
  */
-export function buildFullPrompt(options: LanguageModelV1CallOptions): string {
-  const toolsText = formatToolsForPrompt(options.mode);
+export function buildFullPrompt(options: LanguageModelV2CallOptions): string {
+  const toolsText = formatToolsForPrompt(options.tools);
   return formatUserPrompt(options.prompt) + toolsText;
 }
 

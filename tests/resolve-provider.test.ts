@@ -1,16 +1,16 @@
 import { describe, test, expect, mock, beforeEach } from "bun:test";
 import { ProviderError } from "../src/errors.js";
 import type { OpenReportConfig } from "../src/config/schema.js";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function makeFakeModel(id: string): LanguageModelV1 {
+function makeFakeModel(id: string): LanguageModelV2 {
   return {
-    specificationVersion: "v1",
+    specificationVersion: "v2",
     provider: id,
     modelId: id,
-    defaultObjectGenerationMode: undefined,
+    supportedUrls: {},
     doGenerate: mock(() => Promise.resolve({} as never)),
     doStream: mock(() => Promise.resolve({} as never)),
   };
@@ -29,7 +29,7 @@ function makeConfig(overrides: Partial<OpenReportConfig> = {}): OpenReportConfig
   };
 }
 
-function makeRegistry(providerMap: Record<string, { model: LanguageModelV1; defaultModel: string }> = {}) {
+function makeRegistry(providerMap: Record<string, { model: LanguageModelV2; defaultModel: string }> = {}) {
   return {
     getProvider(id: string) {
       const entry = providerMap[id];

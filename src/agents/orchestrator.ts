@@ -1,4 +1,4 @@
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { OpenReportConfig } from "../config/schema.js";
 import type { FullReport } from "../types/index.js";
 import { ProgressTracker } from "../pipeline/progress.js";
@@ -7,7 +7,7 @@ import { runPipeline } from "../pipeline/runner.js";
 export interface OrchestratorOptions {
   projectRoot: string;
   reportType: string;
-  model: LanguageModelV1;
+  model: LanguageModelV2;
   modelId: string;
   config: OpenReportConfig;
   onProgress?: (progress: ProgressTracker) => void;

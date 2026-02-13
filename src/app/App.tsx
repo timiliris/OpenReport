@@ -8,13 +8,13 @@ import { ConfigScreen, type ConfigChanges } from "../screens/ConfigScreen.js";
 import { createProviderRegistry } from "../config/providers.js";
 import { saveProjectConfig } from "../config/saver.js";
 import { debugLog } from "../utils/debug.js";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { Screen, NavigationState } from "../types/index.js";
 import type { OpenReportConfig } from "../config/schema.js";
 
 interface AppProps {
   projectRoot: string;
-  initialModel: LanguageModelV1;
+  initialModel: LanguageModelV2;
   initialModelId: string;
   initialConfig: OpenReportConfig;
 }
@@ -28,7 +28,7 @@ export function App({
   const { exit } = useApp();
   const [nav, setNav] = useState<NavigationState>({ screen: "home" });
   const [config, setConfig] = useState<OpenReportConfig>(initialConfig);
-  const [model, setModel] = useState<LanguageModelV1>(initialModel);
+  const [model, setModel] = useState<LanguageModelV2>(initialModel);
   const [modelId, setModelId] = useState<string>(initialModelId);
 
   const navigate = useCallback(

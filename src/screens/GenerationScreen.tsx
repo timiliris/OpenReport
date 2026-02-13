@@ -12,14 +12,14 @@ import { openInBrowser } from "../report/open-browser.js";
 import { REPORT_TYPES } from "../config/defaults.js";
 import { formatDuration, formatTokens } from "../utils/format.js";
 import { getGradeTerminalColor } from "../utils/grade-colors.js";
-import type { LanguageModelV1 } from "ai";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { Screen } from "../types/index.js";
 import type { OpenReportConfig } from "../config/schema.js";
 
 interface GenerationScreenProps {
   projectRoot: string;
   reportType: string;
-  model: LanguageModelV1;
+  model: LanguageModelV2;
   modelId: string;
   config: OpenReportConfig;
   onNavigate: (screen: Screen, params?: Record<string, string>) => void;

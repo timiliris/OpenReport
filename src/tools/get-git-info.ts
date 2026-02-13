@@ -19,7 +19,7 @@ export function createGetGitInfoTool(projectRoot: string) {
   return tool({
     description:
       "Get git information about the project: recent commits, branches, most-changed files, and contributors.",
-    parameters: z.object({
+    inputSchema: z.object({
       type: z
         .enum(["summary", "recent-commits", "file-frequency", "contributors"])
         .describe("Type of git information to retrieve"),

@@ -123,7 +123,7 @@ export function createGetFileTreeTool(projectRoot: string) {
   return tool({
     description:
       "Get the complete file tree of the project. Excludes node_modules, .git, dist, and binary files. Shows file sizes for large files.",
-    parameters: z.object({
+    inputSchema: z.object({
       maxDepth: z
         .number()
         .optional()

@@ -2,10 +2,11 @@ import { spawn as spawnChild, execFile } from "child_process";
 import { promisify } from "util";
 import * as os from "os";
 import type {
-  LanguageModelV1,
-  LanguageModelV1CallOptions,
-  LanguageModelV1StreamPart,
-} from "ai";
+  LanguageModelV2,
+  LanguageModelV2CallOptions,
+  LanguageModelV2StreamPart,
+  LanguageModelV2Content,
+} from "@ai-sdk/provider";
 import { estimateTokens } from "../ingestion/token-budget.js";
 import { debugLog } from "../utils/debug.js";
 import {
@@ -40,10 +41,10 @@ async function resolveWindowsCommand(command: string): Promise<{ cmd: string; ar
 
 // ── CLI model marker for provider detection ─────────────────────────────
 
-const cliModels = new WeakSet<LanguageModelV1>();
+const cliModels = new WeakSet<LanguageModelV2>();
 
-/** Check whether a LanguageModelV1 was created by `createCliModel`. */
-export function isCliModel(model: LanguageModelV1): boolean {
+/** Check whether a LanguageModelV2 was created by `createCliModel`. */
+export function isCliModel(model: LanguageModelV2): boolean {
   return cliModels.has(model);
 }
 
@@ -146,7 +147,7 @@ function parseStreamEvent(line: string): ParsedStreamEvent | null {
 function processRemainingBuffer(
   buffer: string,
   textChunks: string[],
-  controller: ReadableStreamDefaultController<LanguageModelV1StreamPart>,
+  controller: ReadableStreamDefaultController<LanguageModelV2StreamPart>,
   usage: { inputTokens: number; outputTokens: number },
 ): void {
   if (!buffer.trim()) return;
@@ -156,7 +157,7 @@ function processRemainingBuffer(
 
   if (parsed.type === "text" && parsed.text) {
     textChunks.push(parsed.text);
-    controller.enqueue({ type: "text-delta", textDelta: parsed.text });
+    controller.enqueue({ type: "text-delta", id: "0", delta: parsed.text });
   }
   if (parsed.usage) {
     if (parsed.usage.input_tokens) usage.inputTokens = parsed.usage.input_tokens;
@@ -168,19 +169,18 @@ function buildStreamFinishResult(
   textChunks: string[],
   usage: { inputTokens: number; outputTokens: number },
   fullPrompt: string,
-): { finishParts: LanguageModelV1StreamPart[] } {
+): { finishParts: LanguageModelV2StreamPart[] } {
   const totalText = textChunks.join("");
   const toolCalls = parseToolCalls(totalText);
-  const parts: LanguageModelV1StreamPart[] = [];
+  const parts: LanguageModelV2StreamPart[] = [];
 
   if (toolCalls) {
     for (const tc of toolCalls) {
       parts.push({
         type: "tool-call",
-        toolCallType: "function",
         toolCallId: tc.toolCallId,
         toolName: tc.toolName,
-        args: tc.args,
+        input: tc.args,
       });
     }
   }
@@ -189,8 +189,9 @@ function buildStreamFinishResult(
     type: "finish",
     finishReason: toolCalls ? "tool-calls" : "stop",
     usage: {
-      promptTokens: usage.inputTokens || estimateTokens(fullPrompt),
-      completionTokens: usage.outputTokens || estimateTokens(totalText),
+      inputTokens: usage.inputTokens || estimateTokens(fullPrompt),
+      outputTokens: usage.outputTokens || estimateTokens(totalText),
+      totalTokens: undefined,
     },
   });
 
@@ -204,14 +205,14 @@ async function streamClaude(
   fullPrompt: string,
   model: string | null,
   signal?: AbortSignal
-): Promise<ReadableStream<LanguageModelV1StreamPart>> {
+): Promise<ReadableStream<LanguageModelV2StreamPart>> {
   const command = getCliCommand(tool.id);
   validateCliCommand(command);
   const args = tool.buildStreamArgs(model);
 
   const resolved = await resolveWindowsCommand(command);
 
-  return new ReadableStream<LanguageModelV1StreamPart>({
+  return new ReadableStream<LanguageModelV2StreamPart>({
     start(controller) {
       const proc = spawnChild(resolved.cmd, [...resolved.args, ...args], {
         stdio: ["pipe", "pipe", "pipe"],
@@ -234,6 +235,7 @@ async function streamClaude(
       let buffer = "";
       const textChunks: string[] = [];
       const usage = { inputTokens: 0, outputTokens: 0 };
+      let textStarted = false;
 
       proc.stdout.on("data", (chunk: Buffer) => {
         buffer += chunk.toString("utf-8");
@@ -245,8 +247,12 @@ async function streamClaude(
           if (!parsed) continue;
 
           if (parsed.type === "text" && parsed.text) {
+            if (!textStarted) {
+              controller.enqueue({ type: "text-start", id: "0" });
+              textStarted = true;
+            }
             textChunks.push(parsed.text);
-            controller.enqueue({ type: "text-delta", textDelta: parsed.text });
+            controller.enqueue({ type: "text-delta", id: "0", delta: parsed.text });
           }
           if (parsed.usage) {
             if (parsed.usage.input_tokens) usage.inputTokens = parsed.usage.input_tokens;
@@ -268,6 +274,10 @@ async function streamClaude(
 
         processRemainingBuffer(buffer, textChunks, controller, usage);
 
+        if (textStarted) {
+          controller.enqueue({ type: "text-end", id: "0" });
+        }
+
         const { finishParts } = buildStreamFinishResult(textChunks, usage, fullPrompt);
         for (const part of finishParts) {
           controller.enqueue(part);
@@ -283,24 +293,24 @@ async function streamClaude(
   });
 }
 
-// ── LanguageModelV1 implementation ──────────────────────────────────────
+// ── LanguageModelV2 implementation ──────────────────────────────────────
 
 export function createCliModel(
   toolId: string,
   modelOverride?: string
-): LanguageModelV1 {
+): LanguageModelV2 {
   const tool = CLI_TOOLS.find((t) => t.id === toolId);
   if (!tool) throw new Error(`Unknown CLI tool: ${toolId}`);
 
   const modelId = modelOverride || tool.defaultModel;
 
-  const model = {
-    specificationVersion: "v1" as const,
+  const model: LanguageModelV2 = {
+    specificationVersion: "v2" as const,
     provider: tool.id,
     modelId,
-    defaultObjectGenerationMode: "json" as const,
+    supportedUrls: {},
 
-    async doGenerate(options: LanguageModelV1CallOptions) {
+    async doGenerate(options: LanguageModelV2CallOptions) {
       const fullPrompt = buildFullPrompt(options);
 
       // Use async spawn to avoid blocking the event loop
@@ -308,26 +318,40 @@ export function createCliModel(
 
       const { cleanText, toolCalls } = processCliOutput(output);
 
+      const content: LanguageModelV2Content[] = [];
+      if (cleanText) {
+        content.push({ type: "text", text: cleanText });
+      }
+      if (toolCalls) {
+        for (const tc of toolCalls) {
+          content.push({
+            type: "tool-call",
+            toolCallId: tc.toolCallId,
+            toolName: tc.toolName,
+            input: tc.args,
+          });
+        }
+      }
+
       return {
-        text: cleanText || undefined,
-        toolCalls,
-        finishReason: toolCalls
-          ? ("tool-calls" as const)
-          : ("stop" as const),
+        content,
+        finishReason: toolCalls ? "tool-calls" as const : "stop" as const,
         usage: {
-          promptTokens: estimateTokens(fullPrompt),
-          completionTokens: estimateTokens(output),
+          inputTokens: estimateTokens(fullPrompt),
+          outputTokens: estimateTokens(output),
+          totalTokens: undefined,
         },
-        rawCall: {
-          rawPrompt: fullPrompt,
-          rawSettings: { toolId, modelId },
+        request: {
+          body: fullPrompt,
         },
-        rawResponse: { headers: {} },
+        response: {
+          headers: {},
+        },
         warnings: [],
       };
     },
 
-    async doStream(options: LanguageModelV1CallOptions) {
+    async doStream(options: LanguageModelV2CallOptions) {
       const fullPrompt = buildFullPrompt(options);
 
       // Use native streaming for Claude Code
@@ -336,12 +360,12 @@ export function createCliModel(
 
         return {
           stream,
-          rawCall: {
-            rawPrompt: fullPrompt,
-            rawSettings: { toolId, modelId },
+          request: {
+            body: fullPrompt,
           },
-          rawResponse: { headers: {} },
-          warnings: [],
+          response: {
+            headers: {},
+          },
         };
       }
 
@@ -350,19 +374,20 @@ export function createCliModel(
 
       const { cleanText, toolCalls } = processCliOutput(output);
 
-      const stream = new ReadableStream<LanguageModelV1StreamPart>({
+      const stream = new ReadableStream<LanguageModelV2StreamPart>({
         start(controller) {
           if (cleanText) {
-            controller.enqueue({ type: "text-delta", textDelta: cleanText });
+            controller.enqueue({ type: "text-start", id: "0" });
+            controller.enqueue({ type: "text-delta", id: "0", delta: cleanText });
+            controller.enqueue({ type: "text-end", id: "0" });
           }
           if (toolCalls) {
             for (const tc of toolCalls) {
               controller.enqueue({
                 type: "tool-call",
-                toolCallType: "function",
                 toolCallId: tc.toolCallId,
                 toolName: tc.toolName,
-                args: tc.args,
+                input: tc.args,
               });
             }
           }
@@ -370,8 +395,9 @@ export function createCliModel(
             type: "finish",
             finishReason: toolCalls ? "tool-calls" : "stop",
             usage: {
-              promptTokens: estimateTokens(fullPrompt),
-              completionTokens: estimateTokens(output),
+              inputTokens: estimateTokens(fullPrompt),
+              outputTokens: estimateTokens(output),
+              totalTokens: undefined,
             },
           });
           controller.close();
@@ -380,12 +406,12 @@ export function createCliModel(
 
       return {
         stream,
-        rawCall: {
-          rawPrompt: fullPrompt,
-          rawSettings: { toolId, modelId },
+        request: {
+          body: fullPrompt,
         },
-        rawResponse: { headers: {} },
-        warnings: [],
+        response: {
+          headers: {},
+        },
       };
     },
   };

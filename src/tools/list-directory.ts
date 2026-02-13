@@ -9,7 +9,7 @@ export function createListDirectoryTool(projectRoot: string) {
   return tool({
     description:
       "List the contents of a directory relative to the project root. Shows files and subdirectories with basic metadata.",
-    parameters: z.object({
+    inputSchema: z.object({
       path: z
         .string()
         .default(".")

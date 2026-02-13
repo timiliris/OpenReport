@@ -6,7 +6,7 @@ export function createGlobTool(projectRoot: string) {
   return tool({
     description:
       "Find files matching a glob pattern within the project. Returns up to 200 matching file paths.",
-    parameters: z.object({
+    inputSchema: z.object({
       pattern: z
         .string()
         .describe(
