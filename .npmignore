@@ -1,0 +1,27 @@
+# Tests
+tests/
+*.test.ts
+*.spec.ts
+
+# Config/tooling
+tsconfig.json
+biome.json
+.gitignore
+.editorconfig
+
+# Environment
+.env
+.env.*
+
+# Project directories
+.openreport/
+.github/
+.claude/
+
+# Community files (not needed in package)
+CONTRIBUTING.md
+CLAUDE.md
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.openreport/reports/
+*.log
+*.tsbuildinfo
+.env
+.env.local
+.claude/
+.openreport/config.json
