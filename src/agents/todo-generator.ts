@@ -3,8 +3,7 @@ import type { AgentDefinition } from "../types/index.js";
 export const todoGenerator: AgentDefinition = {
   id: "todo-generator",
   name: "Todo List Generator",
-  description:
-    "Generates a prioritized action plan and todo list from all analysis findings.",
+  description: "Generates a prioritized action plan and todo list from all analysis findings.",
   maxSteps: 1,
   toolSet: "base",
   relevantFor: () => true,

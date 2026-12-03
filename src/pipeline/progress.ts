@@ -1,8 +1,8 @@
 import { EventEmitter } from "events";
 import type {
   AgentId,
-  AgentStatus,
   AgentRunStatus,
+  AgentStatus,
   PipelinePhase,
   PipelineProgress,
 } from "../types/index.js";
@@ -75,11 +75,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
     this.emit("agentStatusChange", { ...status });
   }
 
-  updateAgentStatus(
-    agentId: AgentId,
-    status: AgentRunStatus,
-    message?: string
-  ): void {
+  updateAgentStatus(agentId: AgentId, status: AgentRunStatus, message?: string): void {
     const agent = this.agents.get(agentId);
     if (!agent) return;
 
@@ -108,10 +104,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
     this.emit("agentStatusChange", { ...agent });
   }
 
-  updateAgentTokens(
-    agentId: AgentId,
-    tokens: { input: number; output: number }
-  ): void {
+  updateAgentTokens(agentId: AgentId, tokens: { input: number; output: number }): void {
     const agent = this.agents.get(agentId);
     if (!agent) return;
 
@@ -148,7 +141,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
   getProgress(): PipelineProgress {
     const agents = Array.from(this.agents.values());
     const completed = agents.filter(
-      (a) => a.status === "completed" || a.status === "failed"
+      (a) => a.status === "completed" || a.status === "failed",
     ).length;
     const total = agents.length;
 
@@ -156,9 +149,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
     if (completed > 0 && completed < total) {
       const elapsed = Date.now() - this.startedAt.getTime();
       const avgTimePerAgent = elapsed / completed;
-      estimatedTimeRemaining = Math.round(
-        avgTimePerAgent * (total - completed) / 1000
-      );
+      estimatedTimeRemaining = Math.round((avgTimePerAgent * (total - completed)) / 1000);
     }
 
     return {
@@ -177,10 +168,7 @@ export class ProgressTracker extends TypedEventEmitter<ProgressEventMap> {
     if (agents.length === 0) return 0;
 
     const completed = agents.filter(
-      (a) =>
-        a.status === "completed" ||
-        a.status === "failed" ||
-        a.status === "skipped"
+      (a) => a.status === "completed" || a.status === "failed" || a.status === "skipped",
     ).length;
 
     return Math.round((completed / agents.length) * 100);

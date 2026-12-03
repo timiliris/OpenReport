@@ -1,11 +1,11 @@
-import { SubReportSchema } from "../schemas/report.js";
-import {
-  normalizeSeverity as normalizeSeverityStr,
-  normalizeEffort as normalizeEffortStr,
-} from "../schemas/findings.js";
 import { ExtractionError } from "../errors.js";
-import { debugLog } from "../utils/debug.js";
+import {
+  normalizeEffort as normalizeEffortStr,
+  normalizeSeverity as normalizeSeverityStr,
+} from "../schemas/findings.js";
+import { SubReportSchema } from "../schemas/report.js";
 import type { AgentId, SubReport } from "../types/index.js";
+import { debugLog } from "../utils/debug.js";
 
 interface RawSection {
   heading?: string;
@@ -45,7 +45,10 @@ export function extractJsonFromText(text: string): string | null {
   if (lastOpen >= 0 && lastClose > lastOpen) {
     let json = text.substring(lastOpen + "<report>".length, lastClose).trim();
     // Strip code block markers if agent wrapped JSON in ```json ... ```
-    json = json.replace(/^```(?:json)?\s*\n?/, "").replace(/\n?```\s*$/, "").trim();
+    json = json
+      .replace(/^```(?:json)?\s*\n?/, "")
+      .replace(/\n?```\s*$/, "")
+      .trim();
     return json;
   }
 
@@ -65,7 +68,12 @@ export function extractSubReport(
   agentName: string,
   text: string,
   filesAnalyzed: number,
-  usage?: { inputTokens?: number; outputTokens?: number; promptTokens?: number; completionTokens?: number }
+  usage?: {
+    inputTokens?: number;
+    outputTokens?: number;
+    promptTokens?: number;
+    completionTokens?: number;
+  },
 ): SubReport {
   const makeMeta = () => ({
     filesAnalyzed,
@@ -89,9 +97,12 @@ export function extractSubReport(
         metadata: makeMeta(),
       });
     } catch (e) {
-      debugLog("pipeline:strictParse", new ExtractionError(
-        `Strict parse failed for agent ${agentId}: ${e instanceof Error ? e.message : String(e)}`
-      ));
+      debugLog(
+        "pipeline:strictParse",
+        new ExtractionError(
+          `Strict parse failed for agent ${agentId}: ${e instanceof Error ? e.message : String(e)}`,
+        ),
+      );
     }
 
     // Try lenient manual parse
@@ -99,7 +110,10 @@ export function extractSubReport(
       const parsed = JSON.parse(jsonStr);
       const sections = Array.isArray(parsed.sections)
         ? parsed.sections
-            .filter((s: RawSection) => s && typeof s.heading === "string" && typeof s.content === "string")
+            .filter(
+              (s: RawSection) =>
+                s && typeof s.heading === "string" && typeof s.content === "string",
+            )
             .map((s: RawSection) => ({ heading: String(s.heading), content: String(s.content) }))
         : [];
       const findings = Array.isArray(parsed.findings)
@@ -123,23 +137,27 @@ export function extractSubReport(
         agentName,
         title: String(parsed.title || agentName),
         summary: String(parsed.summary || "Analysis completed"),
-        sections: sections.length > 0 ? sections : [{ heading: "Analysis", content: String(parsed.summary || "Analysis completed") }],
+        sections:
+          sections.length > 0
+            ? sections
+            : [{ heading: "Analysis", content: String(parsed.summary || "Analysis completed") }],
         findings,
         metadata: makeMeta(),
       };
     } catch (e) {
-      debugLog("pipeline:lenientParse", new ExtractionError(
-        `Lenient parse failed for agent ${agentId}: ${e instanceof Error ? e.message : String(e)}`
-      ));
+      debugLog(
+        "pipeline:lenientParse",
+        new ExtractionError(
+          `Lenient parse failed for agent ${agentId}: ${e instanceof Error ? e.message : String(e)}`,
+        ),
+      );
     }
   } else {
     // No <report> block found in output, falling through to fallback
   }
 
   // Fallback: strip the <report> JSON from content so it doesn't render as text
-  const cleanText = text
-    .replace(/<report>[\s\S]*?<\/report>/g, "")
-    .trim();
+  const cleanText = text.replace(/<report>[\s\S]*?<\/report>/g, "").trim();
 
   return {
     agentId,

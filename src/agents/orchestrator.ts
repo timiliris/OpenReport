@@ -1,8 +1,8 @@
 import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { OpenReportConfig } from "../config/schema.js";
-import type { FullReport } from "../types/index.js";
 import { ProgressTracker } from "../pipeline/progress.js";
 import { runPipeline } from "../pipeline/runner.js";
+import type { FullReport } from "../types/index.js";
 
 export interface OrchestratorOptions {
   projectRoot: string;
@@ -16,9 +16,10 @@ export interface OrchestratorOptions {
 }
 
 export async function orchestrate(
-  options: OrchestratorOptions
+  options: OrchestratorOptions,
 ): Promise<{ report: FullReport; progress: ProgressTracker }> {
-  const { projectRoot, reportType, model, modelId, config, onProgress, signal, generateTodoList } = options;
+  const { projectRoot, reportType, model, modelId, config, onProgress, signal, generateTodoList } =
+    options;
 
   const progress = new ProgressTracker();
 

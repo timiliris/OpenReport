@@ -1,5 +1,5 @@
-import { spawn } from "child_process";
-import * as os from "os";
+import { type ChildProcess, spawn } from "node:child_process";
+import * as os from "node:os";
 import { debugLog } from "../utils/debug.js";
 
 const SAFE_PATH = /^[a-zA-Z0-9_\-./\\: ]+$/;
@@ -9,7 +9,7 @@ export function openInBrowser(filePath: string): void {
 
   const platform = os.platform();
 
-  let child;
+  let child: ChildProcess;
   if (platform === "win32") {
     child = spawn("cmd", ["/c", "start", "", filePath], { shell: false });
   } else if (platform === "darwin") {

@@ -1,16 +1,21 @@
-import { generateText, streamText, stepCountIs } from "ai";
 import type { LanguageModelV2 } from "@ai-sdk/provider";
-import { ProgressTracker } from "./progress.js";
-import { extractSubReport } from "./extraction.js";
-import { buildFileContentBlock, type SharedContext } from "./context.js";
+import { generateText, stepCountIs, streamText } from "ai";
 import { getAgentById } from "../agents/registry.js";
-import { createBaseTools, createExtendedTools, type BaseTools, type ExtendedTools } from "../tools/index.js";
+import type { OpenReportConfig } from "../config/schema.js";
 import { getRelevantFilePaths } from "../ingestion/context-selector.js";
+import { estimateTokens } from "../ingestion/token-budget.js";
+import {
+  type BaseTools,
+  createBaseTools,
+  createExtendedTools,
+  type ExtendedTools,
+} from "../tools/index.js";
+import type { AgentDefinition, AgentId, SubReport } from "../types/index.js";
 import { debugLog } from "../utils/debug.js";
 import { getErrorMessage } from "../utils/format.js";
-import { estimateTokens } from "../ingestion/token-budget.js";
-import type { AgentId, AgentDefinition, SubReport } from "../types/index.js";
-import type { OpenReportConfig } from "../config/schema.js";
+import { buildFileContentBlock, type SharedContext } from "./context.js";
+import { extractSubReport } from "./extraction.js";
+import type { ProgressTracker } from "./progress.js";
 
 // ── Retry with exponential backoff ───────────────────────────────────────
 
@@ -45,8 +50,26 @@ export function isRetryableError(err: unknown): boolean {
     }
 
     const msg = err.message.toLowerCase();
-    if (msg.includes("401") || msg.includes("403") || msg.includes("authentication") || msg.includes("unauthorized")) return false;
-    if (msg.includes("429") || msg.includes("rate limit") || msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("500") || msg.includes("502") || msg.includes("503") || msg.includes("504") || msg.includes("fetch failed")) return true;
+    if (
+      msg.includes("401") ||
+      msg.includes("403") ||
+      msg.includes("authentication") ||
+      msg.includes("unauthorized")
+    )
+      return false;
+    if (
+      msg.includes("429") ||
+      msg.includes("rate limit") ||
+      msg.includes("timeout") ||
+      msg.includes("econnreset") ||
+      msg.includes("econnrefused") ||
+      msg.includes("500") ||
+      msg.includes("502") ||
+      msg.includes("503") ||
+      msg.includes("504") ||
+      msg.includes("fetch failed")
+    )
+      return true;
   }
   return false;
 }
@@ -88,17 +111,16 @@ function prepareAgentContext(
   const agentDef = getAgentById(agentId);
   if (!agentDef) return null;
 
-  const relevantFiles = sharedContext.agentFilePaths?.get(agentId)
-    ?? getRelevantFilePaths(agentId, sharedContext.fileTree);
+  const relevantFiles =
+    sharedContext.agentFilePaths?.get(agentId) ??
+    getRelevantFilePaths(agentId, sharedContext.fileTree);
   const fileContentBlock = buildFileContentBlock(sharedContext, relevantFiles);
   const orchestratorSection = sharedContext.orchestratorAnalysis
     ? `## Orchestrator Project Overview\n> This analysis was produced by a preliminary scan of the project. Use it as context for your specialized analysis.\n\n${sharedContext.orchestratorAnalysis}`
     : "";
-  const contextWithFiles = [
-    sharedContext.contextInfo,
-    orchestratorSection,
-    fileContentBlock,
-  ].filter(Boolean).join("\n\n");
+  const contextWithFiles = [sharedContext.contextInfo, orchestratorSection, fileContentBlock]
+    .filter(Boolean)
+    .join("\n\n");
 
   const tools =
     agentDef.toolSet === "extended"
@@ -110,7 +132,11 @@ function prepareAgentContext(
 
 // ── Prompt building ─────────────────────────────────────────────────────
 
-export function buildAnalysisPrompt(agentId: string, agentName: string, contextInfo: string): string {
+export function buildAnalysisPrompt(
+  agentId: string,
+  agentName: string,
+  contextInfo: string,
+): string {
   return `Analyze this project and produce a structured sub-report.
 Start your analysis directly from the pre-loaded source files provided below. Only use tools to read additional files not already provided.
 
@@ -174,7 +200,7 @@ export async function runOrchestratorAgent(
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<string> {
   const allPaths = [...sharedContext.fileContents.keys()];
   const fileContentBlock = buildFileContentBlock(sharedContext, allPaths);
@@ -241,7 +267,7 @@ export async function runAgentWithTools(
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SubReport | null> {
   const ctx = prepareAgentContext(agentId, projectRoot, sharedContext);
   if (!ctx) {
@@ -253,39 +279,40 @@ export async function runAgentWithTools(
 
   progress.updateAgentStatus(agentId, "running", "Starting analysis...");
 
-  const maxSteps =
-    config.agents.maxStepsOverride[agentId] || agentDef.maxSteps;
+  const maxSteps = config.agents.maxStepsOverride[agentId] || agentDef.maxSteps;
 
   try {
-    const result = await withRetry(() => generateText({
-      model,
-      system: agentDef.systemPrompt,
-      prompt: buildAnalysisPrompt(agentId, agentDef.name, contextWithFiles),
-      tools,
-      stopWhen: stepCountIs(maxSteps),
-      temperature: config.agents.temperature,
-      maxOutputTokens: config.agents.maxTokens,
-      abortSignal: signal,
-      onStepFinish: (step) => {
-        if (step.text) {
-          progress.updateAgentStatus(agentId, "running", step.text.slice(0, 100));
-          progress.addStreamText(step.text, agentId);
-        }
-        if (step.usage) {
-          progress.updateAgentTokens(agentId, {
-            input: step.usage.inputTokens ?? 0,
-            output: step.usage.outputTokens ?? 0,
-          });
-        }
-      },
-    }));
+    const result = await withRetry(() =>
+      generateText({
+        model,
+        system: agentDef.systemPrompt,
+        prompt: buildAnalysisPrompt(agentId, agentDef.name, contextWithFiles),
+        tools,
+        stopWhen: stepCountIs(maxSteps),
+        temperature: config.agents.temperature,
+        maxOutputTokens: config.agents.maxTokens,
+        abortSignal: signal,
+        onStepFinish: (step) => {
+          if (step.text) {
+            progress.updateAgentStatus(agentId, "running", step.text.slice(0, 100));
+            progress.addStreamText(step.text, agentId);
+          }
+          if (step.usage) {
+            progress.updateAgentTokens(agentId, {
+              input: step.usage.inputTokens ?? 0,
+              output: step.usage.outputTokens ?? 0,
+            });
+          }
+        },
+      }),
+    );
 
     const subReport = extractSubReport(
       agentId,
       agentDef.name,
       result.text,
       relevantFiles.length,
-      result.usage
+      result.usage,
     );
 
     progress.updateAgentStatus(agentId, "completed", "Done");
@@ -305,7 +332,7 @@ export async function runAgentWithCli(
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SubReport | null> {
   const ctx = prepareAgentContext(agentId, projectRoot, sharedContext);
   if (!ctx) {
@@ -369,7 +396,7 @@ ${buildAnalysisPrompt(agentId, agentDef.name, "")}`;
       agentDef.name,
       fullText,
       relevantFiles.length,
-      usage
+      usage,
     );
 
     progress.updateAgentStatus(agentId, "completed", "Done");

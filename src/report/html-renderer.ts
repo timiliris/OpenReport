@@ -1,9 +1,9 @@
-import type { FullReport, SubReport, Finding } from "../types/index.js";
-import { formatDuration, formatTokens } from "../utils/format.js";
 import { SEVERITY_ORDER } from "../schemas/findings.js";
+import type { Finding, FullReport, SubReport } from "../types/index.js";
+import { formatDuration, formatTokens } from "../utils/format.js";
 import { getGradeHexColor } from "../utils/grade-colors.js";
-import { getStyles } from "./html-styles.js";
 import { getScript } from "./html-script.js";
+import { getStyles } from "./html-styles.js";
 import { esc, mdToHtml } from "./md-to-html.js";
 
 export function renderReportToHtml(report: FullReport): string {
@@ -43,7 +43,7 @@ ${renderSidebar(report, allFindings)}
     <h2><span class="section-index">01</span>Executive Summary</h2>
     <div class="summary-text">${mdToHtml(executiveSummary)}</div>
   </section>
-  ${subReports.map((sr, idx) => sr.agentId === "todo-generator" ? renderTodoReport(sr, idx + 2) : renderSubReport(sr, idx + 2)).join("\n")}
+  ${subReports.map((sr, idx) => (sr.agentId === "todo-generator" ? renderTodoReport(sr, idx + 2) : renderSubReport(sr, idx + 2))).join("\n")}
   ${sortedFindings.length > 0 ? renderFindingsAppendix(sortedFindings, subReports.length + 2) : ""}
 </main>
 <div class="scanline-overlay" aria-hidden="true"></div>
@@ -139,7 +139,7 @@ function renderHeader(report: FullReport, totalTokens: number): string {
 
 function renderFindingSummaryTable(
   summary: { critical: number; warning: number; info: number; suggestion: number },
-  total: number
+  total: number,
 ): string {
   return `<section id="finding-summary">
   <h2><span class="section-index">00</span>Finding Summary</h2>
@@ -198,16 +198,22 @@ function renderSubReport(sub: SubReport, sectionNum: number): string {
   return `<section id="${id}" class="sub-report">
   <h2><span class="section-index">${String(sectionNum).padStart(2, "0")}</span>${esc(sub.title)}</h2>
   <p class="sub-summary">${esc(sub.summary)}</p>
-  ${sub.sections.map((s) => `<div class="report-section">
+  ${sub.sections
+    .map(
+      (s) => `<div class="report-section">
     <h3><span class="h3-marker" aria-hidden="true">//</span> ${esc(s.heading)}</h3>
     ${mdToHtml(s.content)}
-  </div>`).join("\n  ")}
-  ${sub.findings.length > 0
-    ? `<div class="findings-section">
+  </div>`,
+    )
+    .join("\n  ")}
+  ${
+    sub.findings.length > 0
+      ? `<div class="findings-section">
     <h3><span class="h3-marker" aria-hidden="true">//</span> Findings <span class="findings-count">${sub.findings.length}</span></h3>
     ${sub.findings.map(renderFinding).join("\n    ")}
   </div>`
-    : ""}
+      : ""
+  }
 </section>`;
 }
 
@@ -218,9 +224,11 @@ function renderTodoReport(sub: SubReport, sectionNum: number): string {
   const priorityClass = (heading: string): string => {
     const h = heading.toLowerCase();
     if (h.includes("critical") || h.includes("immediate")) return "priority-critical";
-    if (h.includes("quick win") || h.includes("low effort") || h.includes("high impact")) return "priority-quickwins";
+    if (h.includes("quick win") || h.includes("low effort") || h.includes("high impact"))
+      return "priority-quickwins";
     if (h.includes("planned") || h.includes("improvement")) return "priority-planned";
-    if (h.includes("nice") || h.includes("optional") || h.includes("summary")) return "priority-nicetohave";
+    if (h.includes("nice") || h.includes("optional") || h.includes("summary"))
+      return "priority-nicetohave";
     return "";
   };
 
@@ -233,13 +241,15 @@ function renderTodoReport(sub: SubReport, sectionNum: number): string {
     </button>
   </div>
   <p class="sub-summary">${esc(sub.summary)}</p>
-  ${sub.sections.map((s) => {
-    const pClass = priorityClass(s.heading);
-    return `<div class="report-section todo-priority-group">
+  ${sub.sections
+    .map((s) => {
+      const pClass = priorityClass(s.heading);
+      return `<div class="report-section todo-priority-group">
     ${pClass ? `<div class="todo-priority-label ${pClass}">${esc(s.heading)}</div>` : `<h3><span class="h3-marker" aria-hidden="true">//</span> ${esc(s.heading)}</h3>`}
     ${mdToHtml(s.content)}
   </div>`;
-  }).join("\n  ")}
+    })
+    .join("\n  ")}
   <template id="todo-raw">${esc(buildTodoMarkdown(sub))}</template>
 </section>`;
 }
@@ -291,4 +301,3 @@ function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
-

@@ -1,8 +1,8 @@
-import React from "react";
 import { Box, Text } from "ink";
 import Spinner from "ink-spinner";
+import React from "react";
 import type { AgentStatus } from "../../types/index.js";
-import { truncate, formatDuration } from "../../utils/format.js";
+import { formatDuration, truncate } from "../../utils/format.js";
 
 interface AgentStatusItemProps {
   agent: AgentStatus;

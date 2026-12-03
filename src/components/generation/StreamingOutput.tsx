@@ -1,6 +1,6 @@
-import React from "react";
 import { Box, Text } from "ink";
 import Spinner from "ink-spinner";
+import React from "react";
 import { useTerminalSize } from "../../hooks/useTerminalSize.js";
 
 interface AgentStreamInfo {
@@ -48,17 +48,14 @@ export const StreamingOutput = React.memo(function StreamingOutput({
   // Determine layout: side-by-side if wide enough, otherwise stacked
   const MIN_PANEL_WIDTH = 38;
   const usableWidth = columns - 2; // Account for container padding
-  const canFitSideBySide =
-    activeStreams.length > 1 && usableWidth >= MIN_PANEL_WIDTH * 2 + 1;
+  const canFitSideBySide = activeStreams.length > 1 && usableWidth >= MIN_PANEL_WIDTH * 2 + 1;
 
   // If side-by-side, limit to max 3 panels across
   const maxPanelsAcross = canFitSideBySide
     ? Math.min(activeStreams.length, Math.floor(usableWidth / MIN_PANEL_WIDTH), 3)
     : 1;
 
-  const panelWidth = canFitSideBySide
-    ? Math.floor(usableWidth / maxPanelsAcross)
-    : usableWidth;
+  const panelWidth = canFitSideBySide ? Math.floor(usableWidth / maxPanelsAcross) : usableWidth;
 
   // Determine lines per panel based on available height
   const effectiveMaxLines = availableHeight
@@ -73,8 +70,8 @@ export const StreamingOutput = React.memo(function StreamingOutput({
 
   return (
     <Box flexDirection="column" gap={0}>
-      {rows.map((row, rowIndex) => (
-        <Box key={rowIndex} flexDirection="row" gap={0}>
+      {rows.map((row) => (
+        <Box key={row.map((stream) => stream.agentId).join(":")} flexDirection="row" gap={0}>
           {row.map((stream) => (
             <AgentPanel
               key={stream.agentId}
@@ -135,12 +132,10 @@ function AgentPanel({ agentName, text, width, maxLines }: AgentPanelProps) {
       {lines.map((line, i) => {
         const isLatest = i === lines.length - 1;
         const displayLine =
-          line.length > contentWidth
-            ? line.slice(0, contentWidth - 3) + "..."
-            : line;
+          line.length > contentWidth ? line.slice(0, contentWidth - 3) + "..." : line;
         return (
           <Text
-            key={i}
+            key={`${i}:${line}`}
             color={isLatest ? "white" : "gray"}
             dimColor={!isLatest}
             wrap="truncate"

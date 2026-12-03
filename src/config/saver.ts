@@ -16,7 +16,7 @@ export interface SaveableConfig {
 
 export async function saveProjectConfig(
   projectRoot: string,
-  config: SaveableConfig
+  config: SaveableConfig,
 ): Promise<void> {
   const configDir = path.join(projectRoot, ".openreport");
   const configFile = path.join(configDir, "config.json");

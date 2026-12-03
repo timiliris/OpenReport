@@ -1,9 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import { OpenReportConfigSchema, type OpenReportConfig } from "./schema.js";
-import { DEFAULT_CONFIG } from "./defaults.js";
 import { ConfigError } from "../errors.js";
 import { debugLog } from "../utils/debug.js";
+import { DEFAULT_CONFIG } from "./defaults.js";
+import { type OpenReportConfig, OpenReportConfigSchema } from "./schema.js";
 
 async function readJsonFile(filePath: string): Promise<Record<string, unknown> | null> {
   try {
@@ -83,14 +83,16 @@ function capProjectConfig(config: Record<string, unknown>): Record<string, unkno
   if (result.scan && typeof result.scan === "object") {
     const scan = { ...(result.scan as Record<string, unknown>) };
     if (typeof scan.maxDepth === "number" && scan.maxDepth > 15) scan.maxDepth = 15;
-    if (typeof scan.maxFileSize === "number" && scan.maxFileSize > 200000) scan.maxFileSize = 200000;
+    if (typeof scan.maxFileSize === "number" && scan.maxFileSize > 200000)
+      scan.maxFileSize = 200000;
     result.scan = scan;
   }
 
   // Cap agent settings
   if (result.agents && typeof result.agents === "object") {
     const agents = { ...(result.agents as Record<string, unknown>) };
-    if (typeof agents.maxConcurrency === "number" && agents.maxConcurrency > 5) agents.maxConcurrency = 5;
+    if (typeof agents.maxConcurrency === "number" && agents.maxConcurrency > 5)
+      agents.maxConcurrency = 5;
     if (typeof agents.maxTokens === "number" && agents.maxTokens > 16384) agents.maxTokens = 16384;
     if (agents.maxStepsOverride && typeof agents.maxStepsOverride === "object") {
       const steps = { ...(agents.maxStepsOverride as Record<string, unknown>) };
@@ -122,15 +124,13 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<OpenR
     globalConfig,
     capProjectConfig(stripSensitiveFields(projectConfig)),
     envConfig,
-    options.cliFlags || {}
+    options.cliFlags || {},
   );
 
   try {
     return OpenReportConfigSchema.parse(merged);
   } catch (e) {
-    throw new ConfigError(
-      `Invalid configuration: ${e instanceof Error ? e.message : String(e)}`
-    );
+    throw new ConfigError(`Invalid configuration: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
@@ -156,7 +156,7 @@ function deepMerge(...objects: Record<string, unknown>[]): Record<string, unknow
       ) {
         result[key] = deepMerge(
           result[key] as Record<string, unknown>,
-          val as Record<string, unknown>
+          val as Record<string, unknown>,
         );
       } else if (val !== undefined) {
         result[key] = val;

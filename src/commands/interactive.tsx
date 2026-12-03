@@ -1,5 +1,5 @@
-import React from "react";
 import { render } from "ink";
+import React from "react";
 import { App } from "../app/App.js";
 import { loadConfig } from "../config/loader.js";
 import { createProviderRegistry } from "../config/providers.js";
@@ -22,7 +22,7 @@ export async function runInteractive(projectRoot: string) {
       initialModel={model}
       initialModelId={effectiveModel}
       initialConfig={effectiveConfig}
-    />
+    />,
   );
 
   await waitUntilExit();

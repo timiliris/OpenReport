@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
 import { Box, Text } from "ink";
+import React, { useMemo } from "react";
 import { useTerminalSize } from "../../hooks/useTerminalSize.js";
 
 interface HeaderProps {
@@ -13,12 +13,7 @@ export const Header = React.memo(function Header({ modelName, phase }: HeaderPro
 
   return (
     <Box flexDirection="column" width={columns}>
-      <Box
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingX={1}
-        width={columns}
-      >
+      <Box flexDirection="row" justifyContent="space-between" paddingX={1} width={columns}>
         <Box gap={1}>
           <Text bold color="magenta">
             OPENREPORT

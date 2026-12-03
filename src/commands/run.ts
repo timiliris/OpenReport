@@ -1,15 +1,16 @@
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import chalk from "chalk";
 import * as fs from "fs";
 import * as path from "path";
+import { REPORT_TYPES } from "../config/defaults.js";
 import { loadConfig } from "../config/loader.js";
 import { createProviderRegistry } from "../config/providers.js";
 import { resolveProvider } from "../config/resolve-provider.js";
 import { ProgressTracker } from "../pipeline/progress.js";
 import { runPipeline } from "../pipeline/runner.js";
 import { saveReport } from "../storage/report-store.js";
-import { REPORT_TYPES } from "../config/defaults.js";
-import { formatDuration, formatTokens } from "../utils/format.js";
 import type { AgentStatus, PipelinePhase } from "../types/index.js";
+import { formatDuration, formatTokens } from "../utils/format.js";
 
 function logPhase(msg: string) {
   process.stderr.write(`\r${chalk.cyan("\u25cf")} ${msg}   `);
@@ -31,17 +32,13 @@ export interface RunOptions {
 export async function runHeadless(
   projectRoot: string,
   reportType: string,
-  options: RunOptions = {}
+  options: RunOptions = {},
 ) {
   // Validate report type
   const validTypes = Object.keys(REPORT_TYPES);
   if (!validTypes.includes(reportType)) {
-    console.error(
-      chalk.red(`Unknown report type: ${reportType}`)
-    );
-    console.log(
-      chalk.gray(`Valid types: ${validTypes.join(", ")}`)
-    );
+    console.error(chalk.red(`Unknown report type: ${reportType}`));
+    console.log(chalk.gray(`Valid types: ${validTypes.join(", ")}`));
     process.exit(1);
   }
 
@@ -54,8 +51,8 @@ export async function runHeadless(
   });
 
   const registry = createProviderRegistry(config);
-  let model;
-  let modelId;
+  let model: LanguageModelV2;
+  let modelId: string;
   if (options.provider) {
     model = registry.getModel(config);
     modelId = config.defaultModel;
@@ -112,11 +109,7 @@ export async function runHeadless(
       await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
 
       if (options.format === "json") {
-        await fs.promises.writeFile(
-          outputPath,
-          JSON.stringify(report, null, 2),
-          "utf-8"
-        );
+        await fs.promises.writeFile(outputPath, JSON.stringify(report, null, 2), "utf-8");
       } else {
         await fs.promises.writeFile(outputPath, report.markdownContent, "utf-8");
       }
@@ -124,16 +117,13 @@ export async function runHeadless(
     }
 
     if (!options.quiet) {
-      const totalTokens =
-        report.metadata.tokens.input + report.metadata.tokens.output;
+      const totalTokens = report.metadata.tokens.input + report.metadata.tokens.output;
 
       console.log();
       console.log(chalk.green.bold("Report generated successfully!"));
       console.log(chalk.gray(`ID: ${report.metadata.id}`));
       console.log(chalk.gray(`Grade: ${report.metadata.grade}`));
-      console.log(
-        chalk.gray(`Duration: ${formatDuration(report.metadata.duration)}`)
-      );
+      console.log(chalk.gray(`Duration: ${formatDuration(report.metadata.duration)}`));
       console.log(chalk.gray(`Tokens: ${formatTokens(totalTokens)}`));
       console.log(chalk.gray(`Saved: ${savedPath}`));
       console.log();
@@ -141,22 +131,16 @@ export async function runHeadless(
       // Print finding summary
       const { findingSummary } = report;
       if (findingSummary.critical > 0) {
-        console.log(
-          chalk.red(`  ${findingSummary.critical} critical findings`)
-        );
+        console.log(chalk.red(`  ${findingSummary.critical} critical findings`));
       }
       if (findingSummary.warning > 0) {
-        console.log(
-          chalk.yellow(`  ${findingSummary.warning} warnings`)
-        );
+        console.log(chalk.yellow(`  ${findingSummary.warning} warnings`));
       }
       if (findingSummary.info > 0) {
         console.log(chalk.blue(`  ${findingSummary.info} info`));
       }
       if (findingSummary.suggestion > 0) {
-        console.log(
-          chalk.magenta(`  ${findingSummary.suggestion} suggestions`)
-        );
+        console.log(chalk.magenta(`  ${findingSummary.suggestion} suggestions`));
       }
     }
   } catch (err: unknown) {

@@ -12,7 +12,7 @@ export const SubReportSchema = z.object({
     z.object({
       heading: z.string(),
       content: z.string(),
-    })
+    }),
   ),
   findings: z.array(FindingSchema),
   metadata: z
@@ -51,7 +51,7 @@ export const ReportMetadataSchema = z.object({
       agentId: z.string(),
       status: z.enum(["completed", "failed", "skipped"]),
       duration: z.number().optional(),
-    })
+    }),
   ),
   grade: z.string().optional(),
   sections: z.array(z.string()),
@@ -65,4 +65,3 @@ export const FullReportSchema = z.object({
   allFindings: z.array(FindingSchema).optional(),
   markdownContent: z.string(),
 });
-

@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
-import { Header } from "../components/layout/Header.js";
-import { Footer } from "../components/layout/Footer.js";
+import React, { useEffect, useState } from "react";
 import { Container } from "../components/layout/Container.js";
+import { Footer } from "../components/layout/Footer.js";
+import { Header } from "../components/layout/Header.js";
 import { REPORT_TYPES } from "../config/defaults.js";
-import { detectProject } from "../utils/project-detector.js";
-import { listReports } from "../storage/report-store.js";
-import { useTerminalSize } from "../hooks/useTerminalSize.js";
-import type { ProjectClassification, Screen } from "../types/index.js";
 import type { OpenReportConfig } from "../config/schema.js";
+import { useTerminalSize } from "../hooks/useTerminalSize.js";
+import { listReports } from "../storage/report-store.js";
+import type { ProjectClassification, Screen } from "../types/index.js";
+import { detectProject } from "../utils/project-detector.js";
 
 interface HomeScreenProps {
   projectRoot: string;
@@ -38,13 +38,14 @@ export function HomeScreen({
   onQuit,
 }: HomeScreenProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [classification, setClassification] =
-    useState<ProjectClassification | null>(null);
+  const [classification, setClassification] = useState<ProjectClassification | null>(null);
   const [reportCount, setReportCount] = useState(0);
   const [todoListEnabled, setTodoListEnabled] = useState(config.features?.todoList ?? false);
 
   useEffect(() => {
-    detectProject(projectRoot).then(setClassification).catch(() => setClassification(null));
+    detectProject(projectRoot)
+      .then(setClassification)
+      .catch(() => setClassification(null));
     listReports(projectRoot).then((reports) => setReportCount(reports.length));
   }, [projectRoot]);
 
@@ -54,15 +55,16 @@ export function HomeScreen({
     if (key.upArrow) {
       setSelectedIndex((prev) => Math.max(0, prev - 1));
     } else if (key.downArrow) {
-      setSelectedIndex((prev) =>
-        Math.min(selectableItems.length - 1, prev + 1)
-      );
+      setSelectedIndex((prev) => Math.min(selectableItems.length - 1, prev + 1));
     } else if (input === "t") {
       setTodoListEnabled((prev) => !prev);
     } else if (key.return) {
       const item = selectableItems[selectedIndex];
       if (item.type === "report") {
-        onNavigate("generation", { reportType: item.id, todoList: todoListEnabled ? "true" : "false" });
+        onNavigate("generation", {
+          reportType: item.id,
+          todoList: todoListEnabled ? "true" : "false",
+        });
       } else if (item.id === "history") {
         onNavigate("history");
       } else if (item.id === "settings") {
@@ -111,16 +113,11 @@ export function HomeScreen({
 
             const currentIdx = selectableIdx++;
             const isSelected = currentIdx === selectedIndex;
-            const label =
-              item.id === "history"
-                ? `${item.label} (${reportCount})`
-                : item.label;
+            const label = item.id === "history" ? `${item.label} (${reportCount})` : item.label;
 
             return (
               <Box key={item.id} flexDirection="row" gap={1}>
-                <Text color={isSelected ? "yellow" : "gray"}>
-                  {isSelected ? ">" : " "}
-                </Text>
+                <Text color={isSelected ? "yellow" : "gray"}>{isSelected ? ">" : " "}</Text>
                 <Text bold={isSelected} color={isSelected ? "white" : undefined}>
                   {label}
                 </Text>

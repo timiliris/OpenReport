@@ -7,15 +7,8 @@ export function createGlobTool(projectRoot: string) {
     description:
       "Find files matching a glob pattern within the project. Returns up to 200 matching file paths.",
     inputSchema: z.object({
-      pattern: z
-        .string()
-        .describe(
-          'Glob pattern (e.g., "**/*.ts", "src/**/*.tsx", "*.json")'
-        ),
-      ignore: z
-        .array(z.string())
-        .optional()
-        .describe("Additional patterns to ignore"),
+      pattern: z.string().describe('Glob pattern (e.g., "**/*.ts", "src/**/*.tsx", "*.json")'),
+      ignore: z.array(z.string()).optional().describe("Additional patterns to ignore"),
     }),
     execute: async ({ pattern, ignore: extraIgnore = [] }) => {
       try {

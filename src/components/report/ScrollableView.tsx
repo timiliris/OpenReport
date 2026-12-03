@@ -1,7 +1,15 @@
-import React, { useState, useMemo } from "react";
 import { Box, Text, useInput } from "ink";
+import React, { useMemo, useState } from "react";
 
-const stripAnsi = (s: string) => s.replace(/[\u001B\u009B][[\]()#;?]*(?:(?:(?:[a-zA-Z\d]*(?:;[-a-zA-Z\d\/#&.:=?%@~_]*)*)?\u0007)|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-nq-uy=><~]))/g, '');
+const ANSI_ESCAPE = new RegExp(
+  [
+    String.raw`[\u001B\u009B][[\]()#;?]*`,
+    String.raw`(?:(?:(?:[a-zA-Z\d]*(?:;[-a-zA-Z\d/#&.:=?%@~_]*)*)?\u0007)`,
+    String.raw`|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-nq-uy=><~]))`,
+  ].join(""),
+  "g",
+);
+const stripAnsi = (s: string) => s.replace(ANSI_ESCAPE, "");
 
 interface ScrollableViewProps {
   content: string;
@@ -9,11 +17,7 @@ interface ScrollableViewProps {
   onExit?: () => void;
 }
 
-export function ScrollableView({
-  content,
-  height = 20,
-  onExit,
-}: ScrollableViewProps) {
+export function ScrollableView({ content, height = 20, onExit }: ScrollableViewProps) {
   const lines = useMemo(() => content.split("\n"), [content]);
   const [scrollOffset, setScrollOffset] = useState(0);
 
@@ -88,8 +92,7 @@ export function ScrollableView({
       setCurrentMatch(next);
       setScrollOffset(Math.min(searchMatchList[next], maxScroll));
     } else if (input === "N" && searchMatchList.length > 0) {
-      const prev =
-        (currentMatch - 1 + searchMatchList.length) % searchMatchList.length;
+      const prev = (currentMatch - 1 + searchMatchList.length) % searchMatchList.length;
       setCurrentMatch(prev);
       setScrollOffset(Math.min(searchMatchList[prev], maxScroll));
     } else if (key.escape) {
@@ -107,8 +110,7 @@ export function ScrollableView({
   });
 
   const visibleLines = lines.slice(scrollOffset, scrollOffset + viewHeight);
-  const scrollPercentage =
-    maxScroll > 0 ? Math.round((scrollOffset / maxScroll) * 100) : 100;
+  const scrollPercentage = maxScroll > 0 ? Math.round((scrollOffset / maxScroll) * 100) : 100;
 
   // Status bar text
   let statusLeft: string;
@@ -131,11 +133,7 @@ export function ScrollableView({
           return (
             <Box key={lineIdx} flexDirection="row">
               {searchMatchList.length > 0 && (
-                <Text
-                  color={
-                    isCurrentMatch ? "yellow" : isMatch ? "cyan" : undefined
-                  }
-                >
+                <Text color={isCurrentMatch ? "yellow" : isMatch ? "cyan" : undefined}>
                   {isCurrentMatch ? ">" : isMatch ? "│" : " "}
                 </Text>
               )}

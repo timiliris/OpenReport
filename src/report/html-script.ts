@@ -120,4 +120,6 @@ export const SCRIPT = `
 })();
 `;
 
-export function getScript(): string { return SCRIPT; }
+export function getScript(): string {
+  return SCRIPT;
+}

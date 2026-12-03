@@ -1,6 +1,7 @@
-import React from "react";
 import { Box } from "ink";
 import type { ReactNode } from "react";
+import React from "react";
+
 interface ContainerProps {
   children: ReactNode;
   padding?: number;
@@ -12,12 +13,7 @@ interface ContainerProps {
  */
 export function Container({ children, padding = 1 }: ContainerProps) {
   return (
-    <Box
-      flexDirection="column"
-      paddingX={padding}
-      paddingY={0}
-      flexGrow={1}
-    >
+    <Box flexDirection="column" paddingX={padding} paddingY={0} flexGrow={1}>
       {children}
     </Box>
   );

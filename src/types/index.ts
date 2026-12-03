@@ -1,9 +1,9 @@
 import type { z } from "zod";
 import type {
   FindingSchema,
-  SubReportSchema,
   FullReportSchema,
   ReportMetadataSchema,
+  SubReportSchema,
 } from "../schemas/report.js";
 
 // ── Project Classification ──────────────────────────────────────────────
@@ -34,12 +34,7 @@ export type AgentId =
   | "onboarding-guide"
   | "todo-generator";
 
-export type AgentRunStatus =
-  | "pending"
-  | "running"
-  | "completed"
-  | "failed"
-  | "skipped";
+export type AgentRunStatus = "pending" | "running" | "completed" | "failed" | "skipped";
 
 export interface AgentDefinition {
   id: AgentId;
@@ -95,12 +90,7 @@ export type ReportMetadata = z.infer<typeof ReportMetadataSchema>;
 
 // ── Screen Navigation ───────────────────────────────────────────────────
 
-export type Screen =
-  | "home"
-  | "config"
-  | "generation"
-  | "viewer"
-  | "history";
+export type Screen = "home" | "config" | "generation" | "viewer" | "history";
 
 export interface NavigationState {
   screen: Screen;

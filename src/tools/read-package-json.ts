@@ -1,6 +1,6 @@
 import { tool } from "ai";
-import { z } from "zod";
 import * as fs from "fs";
+import { z } from "zod";
 import { resolveAndValidatePath } from "../utils/file-utils.js";
 
 export function createReadPackageJsonTool(projectRoot: string) {

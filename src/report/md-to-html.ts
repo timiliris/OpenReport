@@ -21,7 +21,10 @@ export function mdToHtml(text: string): string {
     const trimmed = line.trim();
 
     // Skip blank lines
-    if (!trimmed) { i++; continue; }
+    if (!trimmed) {
+      i++;
+      continue;
+    }
 
     // Code block (fenced)
     if (trimmed.startsWith("```")) {
@@ -33,7 +36,9 @@ export function mdToHtml(text: string): string {
         i++;
       }
       i++; // skip closing ```
-      out.push(`<pre><code${lang ? ` class="lang-${esc(lang)}"` : ""}>${esc(codeLines.join("\n"))}</code></pre>`);
+      out.push(
+        `<pre><code${lang ? ` class="lang-${esc(lang)}"` : ""}>${esc(codeLines.join("\n"))}</code></pre>`,
+      );
       continue;
     }
 
@@ -47,7 +52,11 @@ export function mdToHtml(text: string): string {
     }
 
     // Table: line starts with |, and next line is a separator (|---|)
-    if (trimmed.startsWith("|") && i + 1 < lines.length && /^\|[\s-:|]+\|$/.test(lines[i + 1].trim())) {
+    if (
+      trimmed.startsWith("|") &&
+      i + 1 < lines.length &&
+      /^\|[\s-:|]+\|$/.test(lines[i + 1].trim())
+    ) {
       const tableLines: string[] = [trimmed];
       i++;
       while (i < lines.length && lines[i].trim().startsWith("|")) {
@@ -65,11 +74,15 @@ export function mdToHtml(text: string): string {
         items.push(lines[i].trim());
         i++;
       }
-      out.push(`<ul class="checklist">${items.map((t) => {
-        const checked = /^[-*]\s\[[xX]\]/.test(t);
-        const text = t.replace(/^[-*]\s\[[ xX]\]\s+/, "");
-        return `<li class="checklist-item${checked ? " checked" : ""}" onclick="toggleCheck(this)"><span class="checkbox${checked ? " checkbox-checked" : ""}">${checked ? "&#10003;" : ""}</span><span class="checklist-text">${inlineFormat(text)}</span></li>`;
-      }).join("")}</ul>`);
+      out.push(
+        `<ul class="checklist">${items
+          .map((t) => {
+            const checked = /^[-*]\s\[[xX]\]/.test(t);
+            const text = t.replace(/^[-*]\s\[[ xX]\]\s+/, "");
+            return `<li class="checklist-item${checked ? " checked" : ""}" onclick="toggleCheck(this)"><span class="checkbox${checked ? " checkbox-checked" : ""}">${checked ? "&#10003;" : ""}</span><span class="checklist-text">${inlineFormat(text)}</span></li>`;
+          })
+          .join("")}</ul>`,
+      );
       continue;
     }
 
@@ -100,7 +113,15 @@ export function mdToHtml(text: string): string {
     i++;
     while (i < lines.length) {
       const next = lines[i].trim();
-      if (!next || next.startsWith("```") || next.startsWith("#") || next.startsWith("|") || /^[-*]\s/.test(next) || /^\d+\.\s/.test(next)) break;
+      if (
+        !next ||
+        next.startsWith("```") ||
+        next.startsWith("#") ||
+        next.startsWith("|") ||
+        /^[-*]\s/.test(next) ||
+        /^\d+\.\s/.test(next)
+      )
+        break;
       paraLines.push(next);
       i++;
     }
@@ -111,7 +132,12 @@ export function mdToHtml(text: string): string {
 }
 
 export function isSafeUrl(url: string): boolean {
-  const decoded = url.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').trim();
+  const decoded = url
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .trim();
   const scheme = decoded.toLowerCase().split(":")[0];
   if (!decoded.includes(":")) return true; // relative URLs are safe
   return scheme === "http" || scheme === "https" || scheme === "mailto";

@@ -1,32 +1,32 @@
-import { streamText } from "ai";
 import type { LanguageModelV2 } from "@ai-sdk/provider";
-import { ProgressTracker } from "./progress.js";
-import { combineReport, countFindings, type CombineOptions } from "./combiner.js";
+import { streamText } from "ai";
 import { getAgentById, getAgentsForReportType } from "../agents/registry.js";
-import { buildFileTree, fileTreeToString, flattenFileTree } from "../ingestion/file-tree.js";
-import { getRelevantFilePaths } from "../ingestion/context-selector.js";
-import { detectProject } from "../utils/project-detector.js";
+import { isCliModel } from "../config/cli-model.js";
+import type { OpenReportConfig } from "../config/schema.js";
 import { PipelineError } from "../errors.js";
-import { debugLog } from "../utils/debug.js";
-import { getErrorMessage } from "../utils/format.js";
+import { getRelevantFilePaths } from "../ingestion/context-selector.js";
+import { buildFileTree, fileTreeToString, flattenFileTree } from "../ingestion/file-tree.js";
+import { createBaseTools, createExtendedTools } from "../tools/index.js";
 import type {
   AgentId,
-  SubReport,
-  FullReport,
   FileTreeNode,
+  FullReport,
   ProjectClassification,
+  SubReport,
 } from "../types/index.js";
-import type { OpenReportConfig } from "../config/schema.js";
-import { preReadAllFiles, buildContextInfo, type SharedContext } from "./context.js";
-import { createBaseTools, createExtendedTools } from "../tools/index.js";
+import { debugLog } from "../utils/debug.js";
+import { getErrorMessage } from "../utils/format.js";
+import { detectProject } from "../utils/project-detector.js";
 import {
-  runOrchestratorAgent,
-  runAgentWithTools,
   runAgentWithCli,
+  runAgentWithTools,
+  runOrchestratorAgent,
   withRetry,
 } from "./agent-runner.js";
+import { type CombineOptions, combineReport, countFindings } from "./combiner.js";
+import { buildContextInfo, preReadAllFiles, type SharedContext } from "./context.js";
 import { extractSubReport } from "./extraction.js";
-import { isCliModel } from "../config/cli-model.js";
+import type { ProgressTracker } from "./progress.js";
 
 export interface RunPipelineOptions {
   projectRoot: string;
@@ -52,7 +52,7 @@ interface ScanResult {
 async function scanProject(
   projectRoot: string,
   config: OpenReportConfig,
-  progress: ProgressTracker
+  progress: ProgressTracker,
 ): Promise<ScanResult> {
   progress.setPhase("scanning");
   await tick();
@@ -78,7 +78,7 @@ interface ClassifyResult {
 async function classifyProject(
   projectRoot: string,
   reportType: string,
-  progress: ProgressTracker
+  progress: ProgressTracker,
 ): Promise<ClassifyResult> {
   progress.setPhase("classifying");
   await tick();
@@ -106,7 +106,7 @@ async function preReadFiles(
   fileTreeString: string,
   classification: ProjectClassification,
   config: OpenReportConfig,
-  progress: ProgressTracker
+  progress: ProgressTracker,
 ): Promise<SharedContext> {
   progress.setPhase("pre-reading");
   await tick();
@@ -121,15 +121,25 @@ async function preReadFiles(
     }
   }
 
-  progress.setPhaseDetail(`${allRelevantPaths.size} unique files for ${applicableAgents.length} agents`);
+  progress.setPhaseDetail(
+    `${allRelevantPaths.size} unique files for ${applicableAgents.length} agents`,
+  );
   const fileSizes = new Map<string, number>();
   for (const node of flattenFileTree(fileTree)) {
     if (node.size !== undefined) {
       fileSizes.set(node.path, node.size);
     }
   }
-  const fileContents = await preReadAllFiles(projectRoot, [...allRelevantPaths], 30, 8000, fileSizes);
-  progress.setPhaseDetail(`${fileContents.size} files loaded, shared across ${applicableAgents.length} agents`);
+  const fileContents = await preReadAllFiles(
+    projectRoot,
+    [...allRelevantPaths],
+    30,
+    8000,
+    fileSizes,
+  );
+  progress.setPhaseDetail(
+    `${fileContents.size} files loaded, shared across ${applicableAgents.length} agents`,
+  );
   await tick();
 
   // Create tool instances once, shared across all agents
@@ -156,7 +166,7 @@ async function runOrchestrator(
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SharedContext> {
   progress.setPhase("analyzing");
   await tick();
@@ -167,7 +177,7 @@ async function runOrchestrator(
     sharedContext,
     config,
     progress,
-    signal
+    signal,
   );
   progress.setPhaseDetail(`Done (${orchestratorAnalysis.length} chars)`);
   await tick();
@@ -184,7 +194,7 @@ async function executeAgents(
   sharedContext: SharedContext,
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SubReport[]> {
   progress.setPhase("running-agents");
   await tick();
@@ -210,23 +220,18 @@ async function executeAgents(
   for (const agentId of applicableAgents) {
     if (signal?.aborted) break;
 
-    const p = runAgent(
-      agentId,
-      model,
-      projectRoot,
-      sharedContext,
-      config,
-      progress,
-      signal
-    ).then((result) => {
-      if (result) {
-        results.set(agentId, result);
-      }
-    }).catch((err) => {
-      debugLog("pipeline:agentPool", err);
-    }).finally(() => {
-      executing.delete(p);
-    });
+    const p = runAgent(agentId, model, projectRoot, sharedContext, config, progress, signal)
+      .then((result) => {
+        if (result) {
+          results.set(agentId, result);
+        }
+      })
+      .catch((err) => {
+        debugLog("pipeline:agentPool", err);
+      })
+      .finally(() => {
+        executing.delete(p);
+      });
     executing.add(p);
 
     if (executing.size >= maxConcurrency) {
@@ -253,7 +258,7 @@ async function executeTodoAgent(
   subReports: SubReport[],
   config: OpenReportConfig,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SubReport | null> {
   const allFindings = subReports.flatMap((r) => r.findings);
   if (allFindings.length === 0) {
@@ -276,7 +281,7 @@ async function executeTodoAgent(
   const findingsText = allFindings
     .map(
       (f, i) =>
-        `${i + 1}. [${f.severity.toUpperCase()}] (${f.category}) ${f.title}: ${f.description}${f.files?.length ? ` | Files: ${f.files.join(", ")}` : ""}${f.recommendation ? ` | Recommendation: ${f.recommendation}` : ""} | Effort: ${f.effort}`
+        `${i + 1}. [${f.severity.toUpperCase()}] (${f.category}) ${f.title}: ${f.description}${f.files?.length ? ` | Files: ${f.files.join(", ")}` : ""}${f.recommendation ? ` | Recommendation: ${f.recommendation}` : ""} | Effort: ${f.effort}`,
     )
     .join("\n");
 
@@ -334,7 +339,7 @@ async function generateExecutiveSummary(
   projectName: string,
   classification: ProjectClassification,
   progress: ProgressTracker,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<string> {
   await tick();
   progress.setPhase("combining");
@@ -403,7 +408,7 @@ function combineAndFinalize(
   modelId: string,
   executiveSummary: string,
   subReports: SubReport[],
-  progress: ProgressTracker
+  progress: ProgressTracker,
 ): FullReport {
   progress.setPhase("saving");
 
@@ -430,9 +435,7 @@ function combineAndFinalize(
 
 // ── Main pipeline ───────────────────────────────────────────────────────
 
-export async function runPipeline(
-  options: RunPipelineOptions
-): Promise<FullReport> {
+export async function runPipeline(options: RunPipelineOptions): Promise<FullReport> {
   const { projectRoot, reportType, model, modelId, config, progress, signal, generateTodoList } =
     options;
 
@@ -461,11 +464,17 @@ export async function runPipeline(
       fileTreeString,
       classification,
       config,
-      progress
+      progress,
     );
 
     // Phase 4: Orchestrator global analysis
-    const fullContext = await runOrchestrator(model, sharedContext, config, progress, combinedSignal);
+    const fullContext = await runOrchestrator(
+      model,
+      sharedContext,
+      config,
+      progress,
+      combinedSignal,
+    );
 
     // Phase 5: Run agents
     const subReports = await executeAgents(
@@ -475,12 +484,12 @@ export async function runPipeline(
       fullContext,
       config,
       progress,
-      combinedSignal
+      combinedSignal,
     );
 
     if (subReports.length === 0 && applicableAgents.length > 0) {
       throw new PipelineError(
-        `All ${applicableAgents.length} agents failed to produce results. Check API keys and provider configuration.`
+        `All ${applicableAgents.length} agents failed to produce results. Check API keys and provider configuration.`,
       );
     }
 
@@ -491,7 +500,7 @@ export async function runPipeline(
         subReports,
         config,
         progress,
-        combinedSignal
+        combinedSignal,
       );
       if (todoReport) {
         subReports.push(todoReport);
@@ -505,7 +514,7 @@ export async function runPipeline(
       projectName,
       classification,
       progress,
-      combinedSignal
+      combinedSignal,
     );
 
     // Phase 7: Combine and finalize
@@ -516,7 +525,7 @@ export async function runPipeline(
       modelId,
       executiveSummary,
       subReports,
-      progress
+      progress,
     );
   } finally {
     clearTimeout(timeoutId);

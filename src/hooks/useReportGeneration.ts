@@ -1,15 +1,11 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { orchestrate } from "../agents/orchestrator.js";
-import { saveReport } from "../storage/report-store.js";
-import { getErrorMessage } from "../utils/format.js";
 import type { LanguageModelV2 } from "@ai-sdk/provider";
-import type {
-  AgentStatus,
-  PipelinePhase,
-  FullReport,
-} from "../types/index.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { orchestrate } from "../agents/orchestrator.js";
 import type { OpenReportConfig } from "../config/schema.js";
 import type { ProgressTracker } from "../pipeline/progress.js";
+import { saveReport } from "../storage/report-store.js";
+import type { AgentStatus, FullReport, PipelinePhase } from "../types/index.js";
+import { getErrorMessage } from "../utils/format.js";
 
 // ── Public interface ─────────────────────────────────────────────────
 
@@ -49,7 +45,7 @@ const STREAM_FLUSH_INTERVAL = 200;
 // ── Hook implementation ──────────────────────────────────────────────
 
 export function useReportGeneration(
-  options: UseReportGenerationOptions
+  options: UseReportGenerationOptions,
 ): UseReportGenerationResult {
   const { projectRoot, reportType, model, modelId, config, generateTodoList } = options;
 
@@ -93,9 +89,7 @@ export function useReportGeneration(
           progress.on("phaseDetailChange", (detail: string) => setPhaseDetail(detail));
           progress.on("agentStatusChange", (status: AgentStatus) => {
             setAgents((prev) => {
-              const existing = prev.findIndex(
-                (a) => a.agentId === status.agentId
-              );
+              const existing = prev.findIndex((a) => a.agentId === status.agentId);
               if (existing >= 0) {
                 const updated = [...prev];
                 updated[existing] = status;
@@ -145,12 +139,9 @@ export function useReportGeneration(
             }
           });
 
-          progress.on(
-            "tokenUpdate",
-            (t: { input: number; output: number }) => {
-              setTokens(t);
-            }
-          );
+          progress.on("tokenUpdate", (t: { input: number; output: number }) => {
+            setTokens(t);
+          });
         },
       });
 
@@ -162,7 +153,9 @@ export function useReportGeneration(
     }
   }, [projectRoot, reportType, model, modelId, config, generateTodoList]);
 
-  // Start generation on mount, abort on unmount
+  // Start once on mount. Including startGeneration would abort and restart
+  // the pipeline whenever its identity changes (e.g. a new config object).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: start generation only on mount
   useEffect(() => {
     startGeneration();
     return () => {

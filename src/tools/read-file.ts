@@ -1,6 +1,6 @@
 import { tool } from "ai";
-import { z } from "zod";
 import * as fs from "fs";
+import { z } from "zod";
 import { resolveAndValidatePath } from "../utils/file-utils.js";
 
 export function createReadFileTool(projectRoot: string) {
@@ -9,14 +9,8 @@ export function createReadFileTool(projectRoot: string) {
       "Read the contents of a file. Path must be relative to the project root. Can optionally read a specific range of lines.",
     inputSchema: z.object({
       path: z.string().describe("Relative file path from project root"),
-      maxLines: z
-        .number()
-        .optional()
-        .describe("Maximum number of lines to read (default: 500)"),
-      startLine: z
-        .number()
-        .optional()
-        .describe("Line number to start reading from (1-indexed)"),
+      maxLines: z.number().optional().describe("Maximum number of lines to read (default: 500)"),
+      startLine: z.number().optional().describe("Line number to start reading from (1-indexed)"),
     }),
     execute: async ({ path: filePath, maxLines = 500, startLine = 1 }) => {
       const resolved = resolveAndValidatePath(projectRoot, filePath);

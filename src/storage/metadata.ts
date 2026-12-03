@@ -12,10 +12,7 @@ function validateReportId(id: string): void {
   }
 }
 
-export async function saveMetadata(
-  reportsDir: string,
-  metadata: ReportMetadata
-): Promise<void> {
+export async function saveMetadata(reportsDir: string, metadata: ReportMetadata): Promise<void> {
   validateReportId(metadata.id);
   const metaPath = path.join(reportsDir, `${metadata.id}.meta.json`);
   await fs.promises.mkdir(reportsDir, { recursive: true });
@@ -34,20 +31,22 @@ export async function loadMetadata(metaPath: string): Promise<ReportMetadata | n
 
 export async function listMetadata(reportsDir: string, limit?: number): Promise<ReportMetadata[]> {
   try {
-    try { await fs.promises.access(reportsDir); } catch { return []; }
+    try {
+      await fs.promises.access(reportsDir);
+    } catch {
+      return [];
+    }
 
     const allFiles = await fs.promises.readdir(reportsDir);
     const files = allFiles.filter((f) => f.endsWith(".meta.json"));
 
     const results = await Promise.all(
-      files.map((file) => loadMetadata(path.join(reportsDir, file)))
+      files.map((file) => loadMetadata(path.join(reportsDir, file))),
     );
 
     const metadataList = results.filter((m): m is ReportMetadata => m !== null);
 
-    metadataList.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    metadataList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return limit ? metadataList.slice(0, limit) : metadataList;
   } catch (e) {

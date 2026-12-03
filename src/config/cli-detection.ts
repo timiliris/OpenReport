@@ -29,7 +29,8 @@ export const CLI_TOOLS: CliToolDef[] = [
     buildStreamArgs: (model) => {
       const args = [
         "-p",
-        "--output-format", "stream-json",
+        "--output-format",
+        "stream-json",
         "--verbose",
         "--include-partial-messages",
       ];
@@ -93,7 +94,7 @@ export async function detectInstalledClis(): Promise<DetectedCli[]> {
         version: stdout.trim().split("\n")[0].slice(0, 50),
         defaultModel: tool.defaultModel,
       };
-    })
+    }),
   );
 
   const detected: DetectedCli[] = results

@@ -1,6 +1,6 @@
 import { tool } from "ai";
-import { z } from "zod";
 import { execFileSync } from "child_process";
+import { z } from "zod";
 
 function runGit(args: string[], cwd: string): string {
   try {
@@ -23,10 +23,7 @@ export function createGetGitInfoTool(projectRoot: string) {
       type: z
         .enum(["summary", "recent-commits", "file-frequency", "contributors"])
         .describe("Type of git information to retrieve"),
-      limit: z
-        .number()
-        .optional()
-        .describe("Number of results to return (default: 20)"),
+      limit: z.number().optional().describe("Number of results to return (default: 20)"),
     }),
     execute: async ({ type, limit = 20 }) => {
       // Check if it's a git repo
@@ -38,18 +35,9 @@ export function createGetGitInfoTool(projectRoot: string) {
       switch (type) {
         case "summary": {
           const branch = runGit(["branch", "--show-current"], projectRoot);
-          const commitCount = runGit(
-            ["rev-list", "--count", "HEAD"],
-            projectRoot
-          );
-          const lastCommit = runGit(
-            ["log", "-1", "--format=%H %s (%ar)"],
-            projectRoot
-          );
-          const remoteUrl = runGit(
-            ["config", "--get", "remote.origin.url"],
-            projectRoot
-          );
+          const commitCount = runGit(["rev-list", "--count", "HEAD"], projectRoot);
+          const lastCommit = runGit(["log", "-1", "--format=%H %s (%ar)"], projectRoot);
+          const remoteUrl = runGit(["config", "--get", "remote.origin.url"], projectRoot);
           const branches = runGit(["branch", "-a", "--list"], projectRoot)
             .split("\n")
             .filter(Boolean).length;
@@ -64,10 +52,7 @@ export function createGetGitInfoTool(projectRoot: string) {
         }
 
         case "recent-commits": {
-          const log = runGit(
-            ["log", `-${limit}`, "--format=%h|%s|%an|%ar"],
-            projectRoot
-          );
+          const log = runGit(["log", `-${limit}`, "--format=%h|%s|%an|%ar"], projectRoot);
           const commits = log
             .split("\n")
             .filter(Boolean)
@@ -81,7 +66,7 @@ export function createGetGitInfoTool(projectRoot: string) {
         case "file-frequency": {
           const raw = runGit(
             ["log", "--pretty=format:", "--name-only", `-${Math.min(limit * 5, 500)}`],
-            projectRoot
+            projectRoot,
           );
           // Count occurrences of each file path in JS instead of shell pipes
           const counts = new Map<string, number>();
@@ -99,10 +84,7 @@ export function createGetGitInfoTool(projectRoot: string) {
         }
 
         case "contributors": {
-          const result = runGit(
-            ["shortlog", "-sn", "--no-merges", "HEAD"],
-            projectRoot
-          );
+          const result = runGit(["shortlog", "-sn", "--no-merges", "HEAD"], projectRoot);
           const contributors = result
             .split("\n")
             .filter(Boolean)

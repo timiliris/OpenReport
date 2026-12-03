@@ -129,7 +129,7 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         matchesAny(f.path, ENTRY_POINT_PATTERNS) ||
         f.path.includes("src/") ||
         f.path.includes("lib/") ||
-        f.path.includes("app/")
+        f.path.includes("app/"),
     );
   },
 
@@ -139,17 +139,14 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         matchesAny(f.path, SECURITY_PATTERNS) ||
         matchesAny(f.path, CONFIG_PATTERNS) ||
         matchesAny(f.path, API_PATTERNS) ||
-        f.path.includes("middleware")
+        f.path.includes("middleware"),
     );
   },
 
   "code-quality-reviewer": (files) => {
     // All source code, excluding tests and config
     return files.filter(
-      (f) =>
-        f.language &&
-        !matchesAny(f.path, TEST_PATTERNS) &&
-        !f.path.includes("node_modules")
+      (f) => f.language && !matchesAny(f.path, TEST_PATTERNS) && !f.path.includes("node_modules"),
     );
   },
 
@@ -168,7 +165,7 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         f.name === "Cargo.toml" ||
         f.name === "pom.xml" ||
         f.name === "build.gradle" ||
-        matchesAny(f.path, CONFIG_PATTERNS)
+        matchesAny(f.path, CONFIG_PATTERNS),
     );
   },
 
@@ -180,7 +177,7 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         matchesAny(f.path, ENTRY_POINT_PATTERNS) ||
         (f.language &&
           !matchesAny(f.path, TEST_PATTERNS) &&
-          (f.path.includes("src/") || f.path.includes("lib/")))
+          (f.path.includes("src/") || f.path.includes("lib/"))),
     );
   },
 
@@ -189,7 +186,7 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
       (f) =>
         matchesAny(f.path, TEST_PATTERNS) ||
         matchesAny(f.path, CONFIG_PATTERNS) ||
-        f.path.includes(".github/")
+        f.path.includes(".github/"),
     );
   },
 
@@ -200,7 +197,7 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         matchesAny(f.path, CONFIG_PATTERNS) ||
         f.name.toLowerCase().includes("schema") ||
         f.name.toLowerCase().includes("type") ||
-        f.path.includes("middleware")
+        f.path.includes("middleware"),
     );
   },
 
@@ -213,17 +210,14 @@ const STRATEGIES: Record<AgentId, ContextStrategy> = {
         f.name.toLowerCase() === "contributing.md" ||
         f.name.toLowerCase() === "changelog.md" ||
         f.path.includes("docs/") ||
-        f.path.includes(".github/")
+        f.path.includes(".github/"),
     );
   },
 
   "todo-generator": () => [],
 };
 
-export function selectContextForAgent(
-  agentId: AgentId,
-  fileTree: FileTreeNode[]
-): FileTreeNode[] {
+export function selectContextForAgent(agentId: AgentId, fileTree: FileTreeNode[]): FileTreeNode[] {
   const allFiles = getCachedFlatFileTree(fileTree);
   const strategy = STRATEGIES[agentId];
 
@@ -239,9 +233,6 @@ export function selectContextForAgent(
   return selected;
 }
 
-export function getRelevantFilePaths(
-  agentId: AgentId,
-  fileTree: FileTreeNode[]
-): string[] {
+export function getRelevantFilePaths(agentId: AgentId, fileTree: FileTreeNode[]): string[] {
   return selectContextForAgent(agentId, fileTree).map((f) => f.path);
 }

@@ -1,7 +1,7 @@
 import { tool } from "ai";
-import { z } from "zod";
 import * as fs from "fs";
 import * as path from "path";
+import { z } from "zod";
 import { debugLog } from "../utils/debug.js";
 import { resolveAndValidatePath } from "../utils/file-utils.js";
 
@@ -21,12 +21,30 @@ const IGNORE_DIRS = new Set([
 ]);
 
 const BINARY_EXTENSIONS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg",
-  ".woff", ".woff2", ".ttf", ".eot",
-  ".zip", ".tar", ".gz",
-  ".exe", ".dll", ".so", ".dylib",
-  ".mp3", ".mp4", ".wav", ".avi",
-  ".pdf", ".doc", ".docx",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".ico",
+  ".svg",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".eot",
+  ".zip",
+  ".tar",
+  ".gz",
+  ".exe",
+  ".dll",
+  ".so",
+  ".dylib",
+  ".mp3",
+  ".mp4",
+  ".wav",
+  ".avi",
+  ".pdf",
+  ".doc",
+  ".docx",
 ]);
 
 interface TreeNode {
@@ -41,7 +59,7 @@ async function buildTree(
   dir: string,
   projectRoot: string,
   maxDepth: number,
-  currentDepth: number = 0
+  currentDepth: number = 0,
 ): Promise<TreeNode[]> {
   if (currentDepth >= maxDepth) return [];
 
@@ -57,12 +75,7 @@ async function buildTree(
       const relativePath = path.relative(projectRoot, fullPath);
 
       if (entry.isDirectory()) {
-        const children = await buildTree(
-          fullPath,
-          projectRoot,
-          maxDepth,
-          currentDepth + 1
-        );
+        const children = await buildTree(fullPath, projectRoot, maxDepth, currentDepth + 1);
         nodes.push({
           name: entry.name,
           path: relativePath.replace(/\\/g, "/"),
@@ -104,10 +117,7 @@ function treeToString(nodes: TreeNode[], prefix = ""): string {
     const node = nodes[i];
     const isLast = i === nodes.length - 1;
     const connector = isLast ? "└── " : "├── ";
-    const sizeStr =
-      node.size && node.size > 50000
-        ? ` (${(node.size / 1024).toFixed(1)}KB)`
-        : "";
+    const sizeStr = node.size && node.size > 50000 ? ` (${(node.size / 1024).toFixed(1)}KB)` : "";
 
     result += `${prefix}${connector}${node.name}${sizeStr}\n`;
 
@@ -124,14 +134,8 @@ export function createGetFileTreeTool(projectRoot: string) {
     description:
       "Get the complete file tree of the project. Excludes node_modules, .git, dist, and binary files. Shows file sizes for large files.",
     inputSchema: z.object({
-      maxDepth: z
-        .number()
-        .optional()
-        .describe("Maximum directory depth (default: 6)"),
-      path: z
-        .string()
-        .optional()
-        .describe("Subdirectory to start from (default: project root)"),
+      maxDepth: z.number().optional().describe("Maximum directory depth (default: 6)"),
+      path: z.string().optional().describe("Subdirectory to start from (default: project root)"),
     }),
     execute: async ({ maxDepth = 6, path: subPath }) => {
       let startDir: string;

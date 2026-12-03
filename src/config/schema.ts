@@ -8,9 +8,7 @@ export const ProviderConfigSchema = z.object({
 export const OpenReportConfigSchema = z.object({
   defaultProvider: z.string().default("claude-code"),
   defaultModel: z.string().default("sonnet"),
-  providers: z
-    .record(z.string(), ProviderConfigSchema)
-    .default({}),
+  providers: z.record(z.string(), ProviderConfigSchema).default({}),
   output: z
     .object({
       directory: z.string().default(".openreport/reports"),

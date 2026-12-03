@@ -3,8 +3,7 @@ import type { AgentDefinition } from "../types/index.js";
 export const testCoverageAnalyst: AgentDefinition = {
   id: "test-coverage-analyst",
   name: "Test Coverage Analyst",
-  description:
-    "Analyzes test coverage gaps, test quality, testing patterns, and CI integration.",
+  description: "Analyzes test coverage gaps, test quality, testing patterns, and CI integration.",
   maxSteps: 12,
   toolSet: "extended",
   relevantFor: (classification) => classification.hasTests,

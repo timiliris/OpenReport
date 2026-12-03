@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
-import { Header } from "../components/layout/Header.js";
-import { Footer } from "../components/layout/Footer.js";
+import React, { useEffect, useState } from "react";
 import { Container } from "../components/layout/Container.js";
+import { Footer } from "../components/layout/Footer.js";
+import { Header } from "../components/layout/Header.js";
 import { ReportCard } from "../components/report/ReportCard.js";
-import { listReports, deleteReport } from "../storage/report-store.js";
 import { useTerminalSize } from "../hooks/useTerminalSize.js";
+import { deleteReport, listReports } from "../storage/report-store.js";
 import type { ReportMetadata, Screen } from "../types/index.js";
 
 interface HistoryScreenProps {
@@ -13,10 +13,7 @@ interface HistoryScreenProps {
   onNavigate: (screen: Screen, params?: Record<string, string>) => void;
 }
 
-export function HistoryScreen({
-  projectRoot,
-  onNavigate,
-}: HistoryScreenProps) {
+export function HistoryScreen({ projectRoot, onNavigate }: HistoryScreenProps) {
   const [reports, setReports] = useState<ReportMetadata[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -34,7 +31,7 @@ export function HistoryScreen({
             listReports(projectRoot, 50).then((updated) => {
               setReports(updated);
               setSelectedIndex(Math.min(selectedIndex, updated.length - 1));
-            })
+            }),
           );
         }
         setConfirmDelete(false);
@@ -73,25 +70,21 @@ export function HistoryScreen({
 
         {reports.length === 0 ? (
           <Box paddingY={1}>
-            <Text color="gray">No reports found. Generate your first report from the home screen.</Text>
+            <Text color="gray">
+              No reports found. Generate your first report from the home screen.
+            </Text>
           </Box>
         ) : (
           <Box flexDirection="column" paddingY={1}>
             {reports.map((report, i) => (
-              <ReportCard
-                key={report.id}
-                metadata={report}
-                selected={i === selectedIndex}
-              />
+              <ReportCard key={report.id} metadata={report} selected={i === selectedIndex} />
             ))}
           </Box>
         )}
 
         {confirmDelete && (
           <Box paddingY={1}>
-            <Text color="red">
-              Delete this report? (y/n)
-            </Text>
+            <Text color="red">Delete this report? (y/n)</Text>
           </Box>
         )}
       </Container>

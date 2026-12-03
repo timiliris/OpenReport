@@ -1,7 +1,7 @@
-import React from "react";
 import { Text } from "ink";
-import { marked } from "marked";
+import { type MarkedOptions, marked } from "marked";
 import TerminalRenderer from "marked-terminal";
+import React from "react";
 
 const terminalRenderer = new TerminalRenderer({
   reflowText: true,
@@ -32,9 +32,8 @@ const terminalRenderer = new TerminalRenderer({
   },
 });
 
-// marked-terminal returns a renderer compatible with marked at runtime
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-marked.setOptions({ renderer: terminalRenderer as any });
+// marked-terminal is compatible with marked at runtime, but its typings don't match RendererObject.
+marked.setOptions({ renderer: terminalRenderer as NonNullable<MarkedOptions["renderer"]> });
 
 interface MarkdownRendererProps {
   content: string;

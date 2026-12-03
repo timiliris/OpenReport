@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
-import { Header } from "../components/layout/Header.js";
-import { Footer } from "../components/layout/Footer.js";
+import React, { useEffect, useState } from "react";
 import { Container } from "../components/layout/Container.js";
-import { ScrollableView } from "../components/report/ScrollableView.js";
+import { Footer } from "../components/layout/Footer.js";
+import { Header } from "../components/layout/Header.js";
 import { renderMarkdown } from "../components/report/MarkdownRenderer.js";
-import { loadReport, getReportFilePath } from "../storage/report-store.js";
-import { openInBrowser } from "../report/open-browser.js";
+import { ScrollableView } from "../components/report/ScrollableView.js";
 import { useTerminalSize } from "../hooks/useTerminalSize.js";
+import { openInBrowser } from "../report/open-browser.js";
+import { getReportFilePath, loadReport } from "../storage/report-store.js";
 import type { Screen } from "../types/index.js";
 
 interface ViewerScreenProps {
@@ -16,11 +16,7 @@ interface ViewerScreenProps {
   onNavigate: (screen: Screen, params?: Record<string, string>) => void;
 }
 
-export function ViewerScreen({
-  projectRoot,
-  reportId,
-  onNavigate,
-}: ViewerScreenProps) {
+export function ViewerScreen({ projectRoot, reportId, onNavigate }: ViewerScreenProps) {
   const { columns, rows } = useTerminalSize();
   const [content, setContent] = useState<string | null>(null);
   const [rendered, setRendered] = useState<string>("");
@@ -32,7 +28,7 @@ export function ViewerScreen({
         setRendered(renderMarkdown(md));
       }
     });
-  }, [projectRoot, reportId, columns]);
+  }, [projectRoot, reportId]);
 
   useInput((input) => {
     if (input === "o") {
@@ -62,11 +58,7 @@ export function ViewerScreen({
       <Header />
 
       <Container>
-        <ScrollableView
-          content={rendered}
-          height={viewHeight}
-          onExit={() => onNavigate("home")}
-        />
+        <ScrollableView content={rendered} height={viewHeight} onExit={() => onNavigate("home")} />
       </Container>
 
       <Footer
