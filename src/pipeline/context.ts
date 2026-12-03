@@ -1,10 +1,7 @@
-import { safeReadFileAsync } from "../utils/file-utils.js";
 import * as path from "path";
-import type {
-  FileTreeNode,
-  ProjectClassification,
-} from "../types/index.js";
 import type { BaseTools, ExtendedTools } from "../tools/index.js";
+import type { FileTreeNode, ProjectClassification } from "../types/index.js";
+import { safeReadFileAsync } from "../utils/file-utils.js";
 
 // ── Shared context for all agents ────────────────────────────────────────
 
@@ -12,11 +9,11 @@ export interface SharedContext {
   classification: ProjectClassification;
   fileTreeString: string;
   fileTree: FileTreeNode[];
-  fileContents: Map<string, string>;  // relPath → content (pre-read)
-  contextInfo: string;                // formatted project info
-  orchestratorAnalysis: string;       // global project analysis from orchestrator agent
-  baseTools?: BaseTools;              // pre-created base tools (shared across agents)
-  extendedTools?: ExtendedTools;      // pre-created extended tools (shared across agents)
+  fileContents: Map<string, string>; // relPath → content (pre-read)
+  contextInfo: string; // formatted project info
+  orchestratorAnalysis: string; // global project analysis from orchestrator agent
+  baseTools?: BaseTools; // pre-created base tools (shared across agents)
+  extendedTools?: ExtendedTools; // pre-created extended tools (shared across agents)
   agentFilePaths?: Map<string, string[]>; // agentId → relevant file paths (cached)
 }
 
@@ -27,7 +24,7 @@ export async function preReadAllFiles(
   filePaths: string[],
   maxFiles: number = 30,
   maxCharsPerFile: number = 8000,
-  fileSizes?: Map<string, number>
+  fileSizes?: Map<string, number>,
 ): Promise<Map<string, string>> {
   const contents = new Map<string, string>();
 
@@ -44,12 +41,12 @@ export async function preReadAllFiles(
     sorted.map(async ({ path: relPath }) => {
       const content = await safeReadFileAsync(path.join(projectRoot, relPath));
       return { path: relPath, content };
-    })
+    }),
   );
   for (const { path: relPath, content } of readResults) {
     if (content) {
       if (content.length > maxCharsPerFile) {
-        const newlineIdx = content.lastIndexOf('\n', maxCharsPerFile);
+        const newlineIdx = content.lastIndexOf("\n", maxCharsPerFile);
         const cutoff = newlineIdx > 0 ? newlineIdx : maxCharsPerFile;
         contents.set(relPath, content.slice(0, cutoff) + "\n... (truncated)");
       } else {
@@ -65,7 +62,7 @@ export async function preReadAllFiles(
 export function buildContextInfo(
   classification: ProjectClassification,
   fileTreeString: string,
-  relevantFiles: string[]
+  relevantFiles: string[],
 ): string {
   return `
 ## Project Info
@@ -89,7 +86,7 @@ ${relevantFiles.slice(0, 50).join("\n")}
 
 export function buildFileContentBlock(
   sharedContext: SharedContext,
-  agentRelevantPaths: string[]
+  agentRelevantPaths: string[],
 ): string {
   const parts: string[] = [];
   for (const relPath of agentRelevantPaths) {

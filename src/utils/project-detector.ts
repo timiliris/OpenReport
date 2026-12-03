@@ -12,7 +12,10 @@ async function fileExists(projectRoot: string, ...segments: string[]): Promise<b
   }
 }
 
-async function readJson(projectRoot: string, file: string): Promise<Record<string, unknown> | null> {
+async function readJson(
+  projectRoot: string,
+  file: string,
+): Promise<Record<string, unknown> | null> {
   try {
     const content = await fs.readFile(path.join(projectRoot, file), "utf-8");
     return JSON.parse(content);
@@ -29,7 +32,9 @@ function getAllDeps(pkg: Record<string, unknown> | null): Record<string, string>
   };
 }
 
-async function detectPackageManager(projectRoot: string): Promise<ProjectClassification["packageManager"]> {
+async function detectPackageManager(
+  projectRoot: string,
+): Promise<ProjectClassification["packageManager"]> {
   const [hasBunLock, hasBunfig, hasPnpm, hasYarn, hasNpmLock, hasPkg] = await Promise.all([
     fileExists(projectRoot, "bun.lockb"),
     fileExists(projectRoot, "bunfig.toml"),
@@ -49,10 +54,19 @@ async function detectPackageManager(projectRoot: string): Promise<ProjectClassif
 
 async function detectLanguage(projectRoot: string): Promise<string> {
   const [
-    hasTsconfig, hasTsconfigBase, hasPkg,
-    hasRequirements, hasSetupPy, hasPyproject,
-    hasGoMod, hasCargo, hasPom, hasGradle,
-    hasGemfile, hasComposer, hasSwift,
+    hasTsconfig,
+    hasTsconfigBase,
+    hasPkg,
+    hasRequirements,
+    hasSetupPy,
+    hasPyproject,
+    hasGoMod,
+    hasCargo,
+    hasPom,
+    hasGradle,
+    hasGemfile,
+    hasComposer,
+    hasSwift,
   ] = await Promise.all([
     fileExists(projectRoot, "tsconfig.json"),
     fileExists(projectRoot, "tsconfig.base.json"),
@@ -83,7 +97,7 @@ async function detectLanguage(projectRoot: string): Promise<string> {
 
 async function detectFramework(
   projectRoot: string,
-  pkg: Record<string, unknown> | null
+  pkg: Record<string, unknown> | null,
 ): Promise<string | null> {
   const deps = getAllDeps(pkg);
 
@@ -120,7 +134,7 @@ async function detectFramework(
 async function detectProjectType(
   projectRoot: string,
   pkg: Record<string, unknown> | null,
-  framework: string | null
+  framework: string | null,
 ): Promise<ProjectClassification["projectType"]> {
   // Check for monorepo
   const [hasLerna, hasPnpmWorkspace, hasTurbo] = await Promise.all([
@@ -130,7 +144,9 @@ async function detectProjectType(
   ]);
 
   if (
-    hasLerna || hasPnpmWorkspace || hasTurbo ||
+    hasLerna ||
+    hasPnpmWorkspace ||
+    hasTurbo ||
     (pkg?.workspaces && Array.isArray(pkg.workspaces))
   )
     return "monorepo";
@@ -139,7 +155,17 @@ async function detectProjectType(
   if (pkg?.bin) return "cli";
 
   // Check for API/backend
-  const webFrameworks = ["Next.js", "Nuxt", "Remix", "Angular", "Vue", "Svelte", "React", "Astro", "Gatsby"];
+  const webFrameworks = [
+    "Next.js",
+    "Nuxt",
+    "Remix",
+    "Angular",
+    "Vue",
+    "Svelte",
+    "React",
+    "Astro",
+    "Gatsby",
+  ];
   const apiFrameworks = ["Express", "Fastify", "Hono", "NestJS", "Django", "Rails", "Laravel"];
 
   if (framework && apiFrameworks.includes(framework)) {
@@ -162,7 +188,7 @@ async function detectProjectType(
 
 async function detectBuildTool(
   projectRoot: string,
-  pkg: Record<string, unknown> | null
+  pkg: Record<string, unknown> | null,
 ): Promise<string | null> {
   const deps = getAllDeps(pkg);
 
@@ -190,9 +216,7 @@ async function detectBuildTool(
   return null;
 }
 
-function detectTestFramework(
-  pkg: Record<string, unknown> | null
-): string | null {
+function detectTestFramework(pkg: Record<string, unknown> | null): string | null {
   const deps = getAllDeps(pkg);
 
   if (deps["vitest"]) return "vitest";
@@ -208,7 +232,7 @@ function detectTestFramework(
 
 async function detectLinter(
   pkg: Record<string, unknown> | null,
-  projectRoot: string
+  projectRoot: string,
 ): Promise<string | null> {
   const deps = getAllDeps(pkg);
 
@@ -256,9 +280,7 @@ async function hasDockerConfig(root: string): Promise<boolean> {
   return results.some(Boolean);
 }
 
-export async function detectProject(
-  projectRoot: string
-): Promise<ProjectClassification> {
+export async function detectProject(projectRoot: string): Promise<ProjectClassification> {
   const pkg = await readJson(projectRoot, "package.json");
 
   // Run independent detection functions in parallel

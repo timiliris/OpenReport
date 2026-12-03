@@ -3,9 +3,7 @@ import { debugLog } from "../utils/debug.js";
 
 // ── Prompt formatting ───────────────────────────────────────────────────
 
-export function formatUserPrompt(
-  prompt: LanguageModelV2CallOptions["prompt"]
-): string {
+export function formatUserPrompt(prompt: LanguageModelV2CallOptions["prompt"]): string {
   const parts: string[] = [];
 
   for (const msg of prompt) {
@@ -33,8 +31,8 @@ export function formatUserPrompt(
             `[Tool result for ${part.toolCallId}]\n${JSON.stringify(
               part.output && typeof part.output === "object" && "value" in part.output
                 ? part.output.value
-                : part.output
-            )}`
+                : part.output,
+            )}`,
           );
         }
         break;
@@ -44,16 +42,13 @@ export function formatUserPrompt(
   return parts.join("\n\n");
 }
 
-export function formatToolsForPrompt(
-  tools: LanguageModelV2CallOptions["tools"]
-): string {
+export function formatToolsForPrompt(tools: LanguageModelV2CallOptions["tools"]): string {
   if (!tools || tools.length === 0) {
     return "";
   }
 
   let text = "\n\n<available_tools>\n";
-  text +=
-    "When you need to use a tool, respond ONLY with a JSON block like:\n";
+  text += "When you need to use a tool, respond ONLY with a JSON block like:\n";
   text +=
     '```json\n{"tool_calls": [{"id": "call_1", "name": "toolName", "arguments": {...}}]}\n```\n\n';
 
@@ -77,9 +72,7 @@ export type ParsedToolCall = {
 };
 
 export function parseToolCalls(text: string): ParsedToolCall[] | undefined {
-  const jsonMatch = text.match(
-    /```json\s*\n?\s*(\{[\s\S]*?"tool_calls"[\s\S]*?\})\s*\n?\s*```/
-  );
+  const jsonMatch = text.match(/```json\s*\n?\s*(\{[\s\S]*?"tool_calls"[\s\S]*?\})\s*\n?\s*```/);
   if (!jsonMatch) return undefined;
 
   try {
@@ -92,7 +85,7 @@ export function parseToolCalls(text: string): ParsedToolCall[] | undefined {
         toolCallId: tc.id || `call_${i}`,
         toolName: tc.name,
         args: JSON.stringify(tc.arguments || {}),
-      })
+      }),
     );
   } catch (e) {
     debugLog("cli:parseToolCalls", e);
@@ -121,12 +114,7 @@ export function processCliOutput(output: string): {
 } {
   const toolCalls = parseToolCalls(output);
   const cleanText = toolCalls
-    ? output
-        .replace(
-          /```json\s*\n?\s*\{[\s\S]*?"tool_calls"[\s\S]*?\}\s*\n?\s*```/,
-          ""
-        )
-        .trim()
+    ? output.replace(/```json\s*\n?\s*\{[\s\S]*?"tool_calls"[\s\S]*?\}\s*\n?\s*```/, "").trim()
     : output;
 
   return { cleanText, toolCalls };

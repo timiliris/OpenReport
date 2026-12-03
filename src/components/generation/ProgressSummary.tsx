@@ -1,7 +1,7 @@
-import React from "react";
 import { Box, Text } from "ink";
-import { formatTokens, formatDuration } from "../../utils/format.js";
+import React from "react";
 import { useTerminalSize } from "../../hooks/useTerminalSize.js";
+import { formatDuration, formatTokens } from "../../utils/format.js";
 
 interface ProgressSummaryProps {
   completed: number;
@@ -59,7 +59,10 @@ export function ProgressSummary({
         </Text>
         <Text color={phase === "done" ? "green" : "white"}>{phaseLabel}</Text>
         {phaseDetail && (
-          <Text color="gray" dimColor> {phaseDetail}</Text>
+          <Text color="gray" dimColor>
+            {" "}
+            {phaseDetail}
+          </Text>
         )}
       </Box>
 
@@ -80,9 +83,7 @@ export function ProgressSummary({
           <Text color="gray" dimColor>
             Tokens
           </Text>
-          <Text color={totalTokens > 0 ? "yellow" : "gray"}>
-            {formatTokens(totalTokens)}
-          </Text>
+          <Text color={totalTokens > 0 ? "yellow" : "gray"}>{formatTokens(totalTokens)}</Text>
         </Box>
         <Box gap={1}>
           <Text color="gray" dimColor>
@@ -90,17 +91,14 @@ export function ProgressSummary({
           </Text>
           <Text color="white">{formatDuration(elapsed)}</Text>
         </Box>
-        {estimatedTimeRemaining !== undefined &&
-          estimatedTimeRemaining > 0 && (
-            <Box gap={1}>
-              <Text color="gray" dimColor>
-                ETA
-              </Text>
-              <Text color="white">
-                ~{formatDuration(estimatedTimeRemaining * 1000)}
-              </Text>
-            </Box>
-          )}
+        {estimatedTimeRemaining !== undefined && estimatedTimeRemaining > 0 && (
+          <Box gap={1}>
+            <Text color="gray" dimColor>
+              ETA
+            </Text>
+            <Text color="white">~{formatDuration(estimatedTimeRemaining * 1000)}</Text>
+          </Box>
+        )}
       </Box>
     </Box>
   );

@@ -5,7 +5,7 @@ export interface OllamaModel {
 }
 
 export async function fetchOllamaModels(
-  baseURL = "http://localhost:11434"
+  baseURL = "http://localhost:11434",
 ): Promise<OllamaModel[]> {
   try {
     const response = await fetch(`${baseURL}/api/tags`, {
@@ -34,9 +34,7 @@ export async function fetchOllamaModels(
   }
 }
 
-export async function isOllamaRunning(
-  baseURL = "http://localhost:11434"
-): Promise<boolean> {
+export async function isOllamaRunning(baseURL = "http://localhost:11434"): Promise<boolean> {
   try {
     const response = await fetch(baseURL, {
       signal: AbortSignal.timeout(2000),

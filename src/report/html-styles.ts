@@ -1124,4 +1124,6 @@ tr:hover td { background: var(--bg-surface-hover); }
 }
 `;
 
-export function getStyles(): string { return STYLES; }
+export function getStyles(): string {
+  return STYLES;
+}

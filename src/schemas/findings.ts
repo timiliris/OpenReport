@@ -33,7 +33,12 @@ export const FindingSchema = z.object({
   codeSnippet: z.string().optional(),
 });
 
-export const SEVERITY_ORDER: Record<string, number> = { critical: 0, warning: 1, info: 2, suggestion: 3 };
+export const SEVERITY_ORDER: Record<string, number> = {
+  critical: 0,
+  warning: 1,
+  info: 2,
+  suggestion: 3,
+};
 
 export const SEVERITY_EMOJI: Record<string, string> = {
   critical: "\u{1F534}",

@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
 import { Box, Text } from "ink";
+import React, { useMemo } from "react";
 import { useTerminalSize } from "../../hooks/useTerminalSize.js";
 
 interface FooterAction {
@@ -23,12 +23,7 @@ export const Footer = React.memo(function Footer({ actions, statusText }: Footer
           {separator}
         </Text>
       </Box>
-      <Box
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingX={1}
-        width={columns}
-      >
+      <Box flexDirection="row" justifyContent="space-between" paddingX={1} width={columns}>
         <Box flexDirection="row" gap={2}>
           {actions.map((action) => (
             <Box key={action.key} gap={1}>

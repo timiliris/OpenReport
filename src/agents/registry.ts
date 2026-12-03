@@ -1,14 +1,14 @@
+import { REPORT_TYPES, type ReportTypeId } from "../config/defaults.js";
 import type { AgentDefinition, AgentId } from "../types/index.js";
+import { apiDocumentation } from "./api-documentation.js";
 import { architectureAnalyst } from "./architecture-analyst.js";
-import { securityAuditor } from "./security-auditor.js";
 import { codeQualityReviewer } from "./code-quality-reviewer.js";
 import { dependencyAnalyzer } from "./dependency-analyzer.js";
-import { performanceAnalyzer } from "./performance-analyzer.js";
-import { testCoverageAnalyst } from "./test-coverage-analyst.js";
-import { apiDocumentation } from "./api-documentation.js";
 import { onboardingGuide } from "./onboarding-guide.js";
+import { performanceAnalyzer } from "./performance-analyzer.js";
+import { securityAuditor } from "./security-auditor.js";
+import { testCoverageAnalyst } from "./test-coverage-analyst.js";
 import { todoGenerator } from "./todo-generator.js";
-import { REPORT_TYPES, type ReportTypeId } from "../config/defaults.js";
 
 const AGENT_REGISTRY: Map<AgentId, AgentDefinition> = new Map([
   ["architecture-analyst", architectureAnalyst],

@@ -45,9 +45,7 @@ export function resolveAndValidatePath(projectRoot: string, userPath: string): s
 export function getProjectName(projectRoot: string): string {
   // Try package.json name first
   try {
-    const pkg = JSON.parse(
-      fs.readFileSync(path.join(projectRoot, "package.json"), "utf-8")
-    );
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf-8"));
     if (pkg.name) return pkg.name;
   } catch (e) {
     debugLog("file:readPackageJson", e);

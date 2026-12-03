@@ -1,6 +1,6 @@
+import * as fs from "fs";
 import ignore from "ignore";
 import * as path from "path";
-import * as fs from "fs";
 
 export const DEFAULT_IGNORE = [
   "node_modules/**",

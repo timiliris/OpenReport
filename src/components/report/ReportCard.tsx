@@ -1,7 +1,7 @@
-import React from "react";
 import { Box, Text } from "ink";
+import React from "react";
 import type { ReportMetadata } from "../../types/index.js";
-import { formatRelativeDate, formatDuration } from "../../utils/format.js";
+import { formatDuration, formatRelativeDate } from "../../utils/format.js";
 import { getGradeTerminalColor } from "../../utils/grade-colors.js";
 
 interface ReportCardProps {
@@ -14,9 +14,7 @@ export function ReportCard({ metadata, selected }: ReportCardProps) {
 
   return (
     <Box flexDirection="row" gap={2}>
-      <Text color={selected ? "yellow" : undefined}>
-        {selected ? ">" : " "}
-      </Text>
+      <Text color={selected ? "yellow" : undefined}>{selected ? ">" : " "}</Text>
       <Text bold={selected} color={selected ? "white" : "gray"}>
         {metadata.type}
       </Text>

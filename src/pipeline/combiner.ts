@@ -1,7 +1,12 @@
 import crypto from "crypto";
-import type { SubReport, FullReport, ReportMetadata, Finding } from "../types/index.js";
-import type { AgentStatus } from "../types/index.js";
-import { SEVERITY_ORDER, SEVERITY_EMOJI } from "../schemas/findings.js";
+import { SEVERITY_EMOJI, SEVERITY_ORDER } from "../schemas/findings.js";
+import type {
+  AgentStatus,
+  Finding,
+  FullReport,
+  ReportMetadata,
+  SubReport,
+} from "../types/index.js";
 
 export function countFindings(findings: Finding[]) {
   const summary = { critical: 0, warning: 0, info: 0, suggestion: 0 };
@@ -23,9 +28,7 @@ function calculateGrade(
   if (summary.critical >= 1) return "C";
 
   // Normalize warnings by the number of analysis agents to account for project scope
-  const normalizedWarnings = agentCount > 0
-    ? summary.warning / agentCount
-    : summary.warning;
+  const normalizedWarnings = agentCount > 0 ? summary.warning / agentCount : summary.warning;
 
   if (normalizedWarnings >= 3) return "C";
   if (normalizedWarnings >= 1.5) return "B-";
@@ -153,7 +156,9 @@ export function combineReport(options: CombineOptions): FullReport {
     if (report.findings.length > 0) {
       parts.push(`### Findings (${report.findings.length})\n\n`);
       for (const finding of report.findings) {
-        parts.push(`- ${SEVERITY_EMOJI[finding.severity] || ""} **[${finding.severity}]** ${finding.title}: ${finding.description}\n`);
+        parts.push(
+          `- ${SEVERITY_EMOJI[finding.severity] || ""} **[${finding.severity}]** ${finding.title}: ${finding.description}\n`,
+        );
       }
       parts.push("\n");
     }
@@ -179,10 +184,10 @@ export function combineReport(options: CombineOptions): FullReport {
     tokens: totalTokens,
     agentStatuses: agentStatuses.map((a) => ({
       agentId: a.agentId,
-      status: a.status === "completed" ? "completed" : a.status === "skipped" ? "skipped" : "failed",
-      duration: a.completedAt && a.startedAt
-        ? a.completedAt.getTime() - a.startedAt.getTime()
-        : undefined,
+      status:
+        a.status === "completed" ? "completed" : a.status === "skipped" ? "skipped" : "failed",
+      duration:
+        a.completedAt && a.startedAt ? a.completedAt.getTime() - a.startedAt.getTime() : undefined,
     })),
     grade,
     sections: subReports.map((r) => r.title),

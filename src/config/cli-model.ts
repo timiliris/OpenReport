@@ -1,34 +1,30 @@
-import { spawn as spawnChild, execFile } from "child_process";
-import { promisify } from "util";
-import * as os from "os";
 import type {
   LanguageModelV2,
   LanguageModelV2CallOptions,
-  LanguageModelV2StreamPart,
   LanguageModelV2Content,
+  LanguageModelV2StreamPart,
 } from "@ai-sdk/provider";
+import { execFile, spawn as spawnChild } from "child_process";
+import * as os from "os";
+import { promisify } from "util";
 import { estimateTokens } from "../ingestion/token-budget.js";
 import { debugLog } from "../utils/debug.js";
-import {
-  CLI_TOOLS,
-  getCliCommand,
-  validateCliCommand,
-  type CliToolDef,
-} from "./cli-detection.js";
-import {
-  buildFullPrompt,
-  processCliOutput,
-  parseToolCalls,
-} from "./cli-prompt-formatter.js";
+import { CLI_TOOLS, type CliToolDef, getCliCommand, validateCliCommand } from "./cli-detection.js";
+import { buildFullPrompt, parseToolCalls, processCliOutput } from "./cli-prompt-formatter.js";
 
 const execFileAsync = promisify(execFile);
 
-async function resolveWindowsCommand(command: string): Promise<{ cmd: string; args: string[]; needsShell: boolean }> {
+async function resolveWindowsCommand(
+  command: string,
+): Promise<{ cmd: string; args: string[]; needsShell: boolean }> {
   if (os.platform() !== "win32") {
     return { cmd: command, args: [], needsShell: false };
   }
   try {
-    const { stdout } = await execFileAsync("where.exe", [command], { encoding: "utf-8", timeout: 3000 });
+    const { stdout } = await execFileAsync("where.exe", [command], {
+      encoding: "utf-8",
+      timeout: 3000,
+    });
     const fullPath = stdout.trim().split("\n")[0].trim();
     if (fullPath.endsWith(".cmd") || fullPath.endsWith(".bat")) {
       return { cmd: process.env.ComSpec || "cmd.exe", args: ["/c", fullPath], needsShell: false };
@@ -54,7 +50,7 @@ export async function runCliAsync(
   tool: CliToolDef,
   fullPrompt: string,
   model: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<string> {
   const command = getCliCommand(tool.id);
   validateCliCommand(command);
@@ -69,7 +65,9 @@ export async function runCliAsync(
     });
 
     // Propagate abort signal to kill child process
-    const onAbort = () => { proc.kill(); };
+    const onAbort = () => {
+      proc.kill();
+    };
     if (signal) {
       if (signal.aborted) {
         proc.kill();
@@ -204,7 +202,7 @@ async function streamClaude(
   tool: CliToolDef,
   fullPrompt: string,
   model: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<ReadableStream<LanguageModelV2StreamPart>> {
   const command = getCliCommand(tool.id);
   validateCliCommand(command);
@@ -219,7 +217,9 @@ async function streamClaude(
         ...(resolved.needsShell ? { shell: true } : {}),
       });
 
-      const onAbort = () => { proc.kill(); };
+      const onAbort = () => {
+        proc.kill();
+      };
       if (signal) {
         if (signal.aborted) {
           proc.kill();
@@ -295,10 +295,7 @@ async function streamClaude(
 
 // ── LanguageModelV2 implementation ──────────────────────────────────────
 
-export function createCliModel(
-  toolId: string,
-  modelOverride?: string
-): LanguageModelV2 {
+export function createCliModel(toolId: string, modelOverride?: string): LanguageModelV2 {
   const tool = CLI_TOOLS.find((t) => t.id === toolId);
   if (!tool) throw new Error(`Unknown CLI tool: ${toolId}`);
 
@@ -314,7 +311,12 @@ export function createCliModel(
       const fullPrompt = buildFullPrompt(options);
 
       // Use async spawn to avoid blocking the event loop
-      const output = await runCliAsync(tool, fullPrompt, modelOverride || null, options.abortSignal);
+      const output = await runCliAsync(
+        tool,
+        fullPrompt,
+        modelOverride || null,
+        options.abortSignal,
+      );
 
       const { cleanText, toolCalls } = processCliOutput(output);
 
@@ -335,7 +337,7 @@ export function createCliModel(
 
       return {
         content,
-        finishReason: toolCalls ? "tool-calls" as const : "stop" as const,
+        finishReason: toolCalls ? ("tool-calls" as const) : ("stop" as const),
         usage: {
           inputTokens: estimateTokens(fullPrompt),
           outputTokens: estimateTokens(output),
@@ -356,7 +358,12 @@ export function createCliModel(
 
       // Use native streaming for Claude Code
       if (tool.supportsStreaming && tool.id === "claude-code") {
-        const stream = await streamClaude(tool, fullPrompt, modelOverride || null, options.abortSignal);
+        const stream = await streamClaude(
+          tool,
+          fullPrompt,
+          modelOverride || null,
+          options.abortSignal,
+        );
 
         return {
           stream,
@@ -370,7 +377,12 @@ export function createCliModel(
       }
 
       // Fallback: async execution then emit as single chunk
-      const output = await runCliAsync(tool, fullPrompt, modelOverride || null, options.abortSignal);
+      const output = await runCliAsync(
+        tool,
+        fullPrompt,
+        modelOverride || null,
+        options.abortSignal,
+      );
 
       const { cleanText, toolCalls } = processCliOutput(output);
 

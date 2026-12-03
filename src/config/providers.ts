@@ -1,8 +1,8 @@
 import type { LanguageModelV2 } from "@ai-sdk/provider";
-import type { OpenReportConfig } from "./schema.js";
-import { createCliModel } from "./cli-model.js";
-import { CLI_TOOLS } from "./cli-detection.js";
 import { ProviderError } from "../errors.js";
+import { CLI_TOOLS } from "./cli-detection.js";
+import { createCliModel } from "./cli-model.js";
+import type { OpenReportConfig } from "./schema.js";
 
 export interface ProviderEntry {
   id: string;
@@ -38,10 +38,7 @@ function createSdkFactory<T>(
   };
 }
 
-function standardConfig(
-  providerKey: keyof OpenReportConfig["providers"],
-  envKey: string,
-) {
+function standardConfig(providerKey: keyof OpenReportConfig["providers"], envKey: string) {
   return (config: OpenReportConfig): Record<string, unknown> => {
     const provConfig = config.providers[providerKey] || {};
     return {
@@ -52,7 +49,8 @@ function standardConfig(
 }
 
 const getAnthropicSdk = createSdkFactory(
-  async () => (await import("@ai-sdk/anthropic")).createAnthropic as unknown as SdkCreator<SdkFactory>,
+  async () =>
+    (await import("@ai-sdk/anthropic")).createAnthropic as unknown as SdkCreator<SdkFactory>,
   standardConfig("anthropic", "ANTHROPIC_API_KEY"),
 );
 
@@ -62,7 +60,8 @@ const getOpenAISdk = createSdkFactory(
 );
 
 const getGoogleSdk = createSdkFactory(
-  async () => (await import("@ai-sdk/google")).createGoogleGenerativeAI as unknown as SdkCreator<SdkFactory>,
+  async () =>
+    (await import("@ai-sdk/google")).createGoogleGenerativeAI as unknown as SdkCreator<SdkFactory>,
   standardConfig("google", "GOOGLE_GENERATIVE_AI_API_KEY"),
 );
 

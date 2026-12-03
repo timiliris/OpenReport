@@ -1,7 +1,7 @@
 import { tool } from "ai";
-import { z } from "zod";
 import { execFile } from "child_process";
 import * as path from "path";
+import { z } from "zod";
 import { isInsidePath } from "../utils/file-utils.js";
 
 const ALLOWED_COMMANDS = new Set([
@@ -49,14 +49,22 @@ export function isCommandAllowed(command: string, projectRoot: string): boolean 
 
   const subcommands = ALLOWED_SUBCOMMANDS[base];
   if (subcommands) {
-    if (parts.length <= 1) return false;  // Require a subcommand
+    if (parts.length <= 1) return false; // Require a subcommand
     return subcommands.has(parts[1]);
   }
 
   // eslint: block --init and --fix (write operations)
   if (base === "eslint") {
     for (const arg of parts.slice(1)) {
-      if (arg === "--init" || arg === "--fix" || arg === "--config" || arg === "-c" || arg === "--rulesdir" || arg === "--resolve-plugins-relative-to") return false;
+      if (
+        arg === "--init" ||
+        arg === "--fix" ||
+        arg === "--config" ||
+        arg === "-c" ||
+        arg === "--rulesdir" ||
+        arg === "--resolve-plugins-relative-to"
+      )
+        return false;
     }
   }
 
@@ -110,23 +118,30 @@ export function createRunCommandTool(projectRoot: string) {
         const base = parts[0];
         const args = parts.slice(1);
 
-        const { stdout, stderr } = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
-          execFile(base, args, {
-            cwd: projectRoot,
-            encoding: "utf-8",
-            timeout: 30_000,
-            maxBuffer: 1024 * 1024,
-          }, (error, stdout, stderr) => {
-            if (error) {
-              // Attach stdout/stderr to the error for the catch block
-              (error as ExecError).stdout = stdout;
-              (error as ExecError).stderr = stderr;
-              reject(error);
-            } else {
-              resolve({ stdout, stderr });
-            }
-          });
-        });
+        const { stdout, stderr } = await new Promise<{ stdout: string; stderr: string }>(
+          (resolve, reject) => {
+            execFile(
+              base,
+              args,
+              {
+                cwd: projectRoot,
+                encoding: "utf-8",
+                timeout: 30_000,
+                maxBuffer: 1024 * 1024,
+              },
+              (error, stdout, stderr) => {
+                if (error) {
+                  // Attach stdout/stderr to the error for the catch block
+                  (error as ExecError).stdout = stdout;
+                  (error as ExecError).stderr = stderr;
+                  reject(error);
+                } else {
+                  resolve({ stdout, stderr });
+                }
+              },
+            );
+          },
+        );
 
         return {
           stdout: stdout.slice(0, 10_000),

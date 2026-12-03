@@ -1,8 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
+import { loadGitignore } from "../tools/shared-ignore.js";
 import type { FileTreeNode } from "../types/index.js";
 import { debugLog } from "../utils/debug.js";
-import { loadGitignore } from "../tools/shared-ignore.js";
 
 const LANGUAGE_MAP: Record<string, string> = {
   ".ts": "typescript",
@@ -61,12 +61,40 @@ const ALWAYS_IGNORE = new Set([
 ]);
 
 const BINARY_EXTENSIONS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp",
-  ".woff", ".woff2", ".ttf", ".eot", ".otf",
-  ".zip", ".tar", ".gz", ".bz2", ".7z", ".rar",
-  ".exe", ".dll", ".so", ".dylib", ".bin",
-  ".mp3", ".mp4", ".wav", ".avi", ".mov", ".mkv",
-  ".pdf", ".doc", ".docx", ".xls", ".xlsx",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".ico",
+  ".svg",
+  ".webp",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".eot",
+  ".otf",
+  ".zip",
+  ".tar",
+  ".gz",
+  ".bz2",
+  ".7z",
+  ".rar",
+  ".exe",
+  ".dll",
+  ".so",
+  ".dylib",
+  ".bin",
+  ".mp3",
+  ".mp4",
+  ".wav",
+  ".avi",
+  ".mov",
+  ".mkv",
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
   ".lock",
 ]);
 
@@ -94,7 +122,7 @@ export interface BuildFileTreeOptions {
 
 export async function buildFileTree(
   projectRoot: string,
-  options: BuildFileTreeOptions = {}
+  options: BuildFileTreeOptions = {},
 ): Promise<FileTreeNode[]> {
   const { maxDepth = 10, extraIgnore = [], maxFileSize = LARGE_FILE_THRESHOLD } = options;
   const ig = await loadGitignore(projectRoot);
@@ -114,8 +142,16 @@ export async function buildFileTree(
     }
 
     // Separate entries into directories and files after applying skip filters
-    const dirEntries: Array<{ entry: typeof entries[0]; fullPath: string; relativePath: string }> = [];
-    const fileEntries: Array<{ entry: typeof entries[0]; fullPath: string; relativePath: string }> = [];
+    const dirEntries: Array<{
+      entry: (typeof entries)[0];
+      fullPath: string;
+      relativePath: string;
+    }> = [];
+    const fileEntries: Array<{
+      entry: (typeof entries)[0];
+      fullPath: string;
+      relativePath: string;
+    }> = [];
 
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
@@ -164,7 +200,7 @@ export async function buildFileTree(
           size,
           isLarge: size !== undefined && size > maxFileSize,
         };
-      })
+      }),
     );
 
     // Recurse into directories in parallel
@@ -174,7 +210,7 @@ export async function buildFileTree(
         path: relativePath,
         type: "directory" as const,
         children: await walk(fullPath, depth + 1),
-      }))
+      })),
     );
 
     const nodes: FileTreeNode[] = [...dirNodes, ...fileNodes];

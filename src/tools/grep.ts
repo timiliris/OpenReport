@@ -1,7 +1,7 @@
 import { tool } from "ai";
-import { z } from "zod";
 import * as fs from "fs";
 import * as path from "path";
+import { z } from "zod";
 import { debugLog } from "../utils/debug.js";
 import { filterIgnoredFiles } from "./shared-ignore.js";
 
@@ -46,14 +46,8 @@ export function createGrepTool(projectRoot: string) {
       "Search for a regex pattern in project files. Returns matching lines with file paths and line numbers.",
     inputSchema: z.object({
       pattern: z.string().describe("Regex pattern to search for"),
-      filePattern: z
-        .string()
-        .optional()
-        .describe('Glob pattern to filter files (e.g., "**/*.ts")'),
-      maxResults: z
-        .number()
-        .optional()
-        .describe("Maximum number of results (default: 50)"),
+      filePattern: z.string().optional().describe('Glob pattern to filter files (e.g., "**/*.ts")'),
+      maxResults: z.number().optional().describe("Maximum number of results (default: 50)"),
     }),
     execute: async ({ pattern, filePattern = "**/*", maxResults = 50 }) => {
       try {
@@ -66,7 +60,10 @@ export function createGrepTool(projectRoot: string) {
         const files = await filterIgnoredFiles(allFiles, projectRoot);
 
         if (!isReDoSSafe(pattern)) {
-          return { error: "Regex pattern rejected: nested quantifiers detected (potential ReDoS). Simplify the pattern." };
+          return {
+            error:
+              "Regex pattern rejected: nested quantifiers detected (potential ReDoS). Simplify the pattern.",
+          };
         }
 
         let regex: RegExp;
@@ -123,7 +120,7 @@ export function createGrepTool(projectRoot: string) {
                 debugLog("grep:readFile", e);
               }
               return matches;
-            })
+            }),
           );
 
           for (const fileMatches of batchResults) {

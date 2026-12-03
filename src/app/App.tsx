@@ -1,16 +1,16 @@
-import React, { useState, useCallback } from "react";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import { Box, useApp } from "ink";
-import { HomeScreen } from "../screens/HomeScreen.js";
-import { GenerationScreen } from "../screens/GenerationScreen.js";
-import { ViewerScreen } from "../screens/ViewerScreen.js";
-import { HistoryScreen } from "../screens/HistoryScreen.js";
-import { ConfigScreen, type ConfigChanges } from "../screens/ConfigScreen.js";
+import React, { useCallback, useState } from "react";
 import { createProviderRegistry } from "../config/providers.js";
 import { saveProjectConfig } from "../config/saver.js";
-import { debugLog } from "../utils/debug.js";
-import type { LanguageModelV2 } from "@ai-sdk/provider";
-import type { Screen, NavigationState } from "../types/index.js";
 import type { OpenReportConfig } from "../config/schema.js";
+import { type ConfigChanges, ConfigScreen } from "../screens/ConfigScreen.js";
+import { GenerationScreen } from "../screens/GenerationScreen.js";
+import { HistoryScreen } from "../screens/HistoryScreen.js";
+import { HomeScreen } from "../screens/HomeScreen.js";
+import { ViewerScreen } from "../screens/ViewerScreen.js";
+import type { NavigationState, Screen } from "../types/index.js";
+import { debugLog } from "../utils/debug.js";
 
 interface AppProps {
   projectRoot: string;
@@ -19,24 +19,16 @@ interface AppProps {
   initialConfig: OpenReportConfig;
 }
 
-export function App({
-  projectRoot,
-  initialModel,
-  initialModelId,
-  initialConfig,
-}: AppProps) {
+export function App({ projectRoot, initialModel, initialModelId, initialConfig }: AppProps) {
   const { exit } = useApp();
   const [nav, setNav] = useState<NavigationState>({ screen: "home" });
   const [config, setConfig] = useState<OpenReportConfig>(initialConfig);
   const [model, setModel] = useState<LanguageModelV2>(initialModel);
   const [modelId, setModelId] = useState<string>(initialModelId);
 
-  const navigate = useCallback(
-    (screen: Screen, params?: Record<string, string>) => {
-      setNav({ screen, params });
-    },
-    []
-  );
+  const navigate = useCallback((screen: Screen, params?: Record<string, string>) => {
+    setNav({ screen, params });
+  }, []);
 
   const handleQuit = useCallback(() => {
     exit();
@@ -86,7 +78,7 @@ export function App({
         },
       }).catch((e) => debugLog("app:saveConfig", e));
     },
-    [config, projectRoot]
+    [config, projectRoot],
   );
 
   switch (nav.screen) {
@@ -124,18 +116,10 @@ export function App({
       );
 
     case "history":
-      return (
-        <HistoryScreen projectRoot={projectRoot} onNavigate={navigate} />
-      );
+      return <HistoryScreen projectRoot={projectRoot} onNavigate={navigate} />;
 
     case "config":
-      return (
-        <ConfigScreen
-          config={config}
-          onNavigate={navigate}
-          onSave={handleConfigSave}
-        />
-      );
+      return <ConfigScreen config={config} onNavigate={navigate} onSave={handleConfigSave} />;
 
     default:
       return (

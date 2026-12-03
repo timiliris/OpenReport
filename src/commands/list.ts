@@ -27,9 +27,7 @@ export async function runList(projectRoot: string, options: ListOptions = {}) {
 
   if (limited.length === 0) {
     console.log(chalk.gray("No reports found."));
-    console.log(
-      chalk.gray('Run "openreport" to generate your first report.')
-    );
+    console.log(chalk.gray('Run "openreport" to generate your first report.'));
     return;
   }
 
@@ -43,10 +41,10 @@ export async function runList(projectRoot: string, options: ListOptions = {}) {
     const totalTokens = report.tokens.input + report.tokens.output;
 
     console.log(
-      `  ${chalk.bold(report.id)} ${gradeColor(`[${report.grade || "?"}]`)} ${chalk.white(report.type)}`
+      `  ${chalk.bold(report.id)} ${gradeColor(`[${report.grade || "?"}]`)} ${chalk.white(report.type)}`,
     );
     console.log(
-      `    ${chalk.gray(formatDate(report.createdAt))} | ${chalk.gray(formatDuration(report.duration))} | ${chalk.gray(report.model)} | ${chalk.gray(formatTokens(totalTokens) + " tokens")}`
+      `    ${chalk.gray(formatDate(report.createdAt))} | ${chalk.gray(formatDuration(report.duration))} | ${chalk.gray(report.model)} | ${chalk.gray(formatTokens(totalTokens) + " tokens")}`,
     );
     console.log();
   }

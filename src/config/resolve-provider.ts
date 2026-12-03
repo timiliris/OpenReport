@@ -1,9 +1,9 @@
 import type { LanguageModelV2 } from "@ai-sdk/provider";
-import type { OpenReportConfig } from "./schema.js";
-import type { ProviderRegistry } from "./providers.js";
-import { detectInstalledClis } from "./cli-detection.js";
 import { ProviderError } from "../errors.js";
 import { debugLog } from "../utils/debug.js";
+import { detectInstalledClis } from "./cli-detection.js";
+import type { ProviderRegistry } from "./providers.js";
+import type { OpenReportConfig } from "./schema.js";
 
 export interface ResolvedProvider {
   model: LanguageModelV2;
@@ -22,9 +22,7 @@ export async function resolveProvider(
   let effectiveProvider = config.defaultProvider;
   let effectiveModel = config.defaultModel;
 
-  const isConfiguredAvailable = detectedClis.some(
-    (c) => c.id === config.defaultProvider,
-  );
+  const isConfiguredAvailable = detectedClis.some((c) => c.id === config.defaultProvider);
   if (!isConfiguredAvailable && detectedClis.length > 0) {
     const msg = `Configured provider '${config.defaultProvider}' unavailable, using CLI fallback: ${detectedClis[0].id}`;
     debugLog("provider:fallback", msg);

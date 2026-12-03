@@ -1,19 +1,16 @@
 import { tool } from "ai";
-import { z } from "zod";
 import * as fs from "fs";
 import * as path from "path";
-import { resolveAndValidatePath } from "../utils/file-utils.js";
+import { z } from "zod";
 import { debugLog } from "../utils/debug.js";
+import { resolveAndValidatePath } from "../utils/file-utils.js";
 
 export function createListDirectoryTool(projectRoot: string) {
   return tool({
     description:
       "List the contents of a directory relative to the project root. Shows files and subdirectories with basic metadata.",
     inputSchema: z.object({
-      path: z
-        .string()
-        .default(".")
-        .describe("Relative directory path (default: project root)"),
+      path: z.string().default(".").describe("Relative directory path (default: project root)"),
     }),
     execute: async ({ path: dirPath }) => {
       const resolved = resolveAndValidatePath(projectRoot, dirPath);

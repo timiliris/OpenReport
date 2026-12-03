@@ -8,8 +8,7 @@ export const apiDocumentation: AgentDefinition = {
   maxSteps: 15,
   toolSet: "base",
   relevantFor: (classification) =>
-    classification.projectType === "api" ||
-    classification.projectType === "web-app",
+    classification.projectType === "api" || classification.projectType === "web-app",
 
   systemPrompt: `You are an expert API technical writer documenting the API surface of a project.
 

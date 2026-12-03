@@ -1,20 +1,20 @@
-import React from "react";
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import { Box, Text, useInput } from "ink";
-import { Header } from "../components/layout/Header.js";
-import { Footer } from "../components/layout/Footer.js";
+import React from "react";
 import { AgentStatusList } from "../components/generation/AgentStatusList.js";
-import { StreamingOutput } from "../components/generation/StreamingOutput.js";
 import { ProgressSummary } from "../components/generation/ProgressSummary.js";
-import { useTerminalSize } from "../hooks/useTerminalSize.js";
-import { useReportGeneration } from "../hooks/useReportGeneration.js";
-import { getReportFilePath } from "../storage/report-store.js";
-import { openInBrowser } from "../report/open-browser.js";
+import { StreamingOutput } from "../components/generation/StreamingOutput.js";
+import { Footer } from "../components/layout/Footer.js";
+import { Header } from "../components/layout/Header.js";
 import { REPORT_TYPES } from "../config/defaults.js";
+import type { OpenReportConfig } from "../config/schema.js";
+import { useReportGeneration } from "../hooks/useReportGeneration.js";
+import { useTerminalSize } from "../hooks/useTerminalSize.js";
+import { openInBrowser } from "../report/open-browser.js";
+import { getReportFilePath } from "../storage/report-store.js";
+import type { Screen } from "../types/index.js";
 import { formatDuration, formatTokens } from "../utils/format.js";
 import { getGradeTerminalColor } from "../utils/grade-colors.js";
-import type { LanguageModelV2 } from "@ai-sdk/provider";
-import type { Screen } from "../types/index.js";
-import type { OpenReportConfig } from "../config/schema.js";
 
 interface GenerationScreenProps {
   projectRoot: string;
@@ -44,20 +44,10 @@ export function GenerationScreen({
 }: GenerationScreenProps) {
   const { columns, rows } = useTerminalSize();
 
-  const {
-    phase,
-    phaseDetail,
-    agents,
-    agentStreams,
-    tokens,
-    elapsed,
-    report,
-    error,
-    abort,
-  } = useReportGeneration({ projectRoot, reportType, model, modelId, config, generateTodoList });
+  const { phase, phaseDetail, agents, agentStreams, tokens, elapsed, report, error, abort } =
+    useReportGeneration({ projectRoot, reportType, model, modelId, config, generateTodoList });
 
-  const reportTypeName =
-    REPORT_TYPES[reportType as keyof typeof REPORT_TYPES]?.name || reportType;
+  const reportTypeName = REPORT_TYPES[reportType as keyof typeof REPORT_TYPES]?.name || reportType;
 
   useInput((input, key) => {
     if (key.escape) {
@@ -73,10 +63,7 @@ export function GenerationScreen({
   });
 
   const completedCount = agents.filter(
-    (a) =>
-      a.status === "completed" ||
-      a.status === "failed" ||
-      a.status === "skipped"
+    (a) => a.status === "completed" || a.status === "failed" || a.status === "skipped",
   ).length;
 
   const totalTokens = tokens.input + tokens.output;
@@ -96,7 +83,7 @@ export function GenerationScreen({
   const contentHeight = rows - CHROME_HEIGHT - TITLE_HEIGHT - 2; // 2 for padding
   const streamingAvailableHeight = Math.max(
     3,
-    contentHeight - agentListHeight - PROGRESS_HEIGHT - 2
+    contentHeight - agentListHeight - PROGRESS_HEIGHT - 2,
   );
 
   const actions = React.useMemo(
@@ -137,12 +124,7 @@ export function GenerationScreen({
       <Header modelName={modelId} phase={phaseLabel} />
 
       {/* Main content area fills the middle */}
-      <Box
-        flexDirection="column"
-        flexGrow={1}
-        paddingX={1}
-        paddingY={0}
-      >
+      <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={0}>
         {error ? (
           /* Error state */
           <Box flexDirection="column" paddingY={1} gap={1}>
@@ -151,19 +133,12 @@ export function GenerationScreen({
                 ✗ Error
               </Text>
             </Box>
-            <Box
-              borderStyle="round"
-              borderColor="red"
-              paddingX={1}
-              paddingY={0}
-            >
+            <Box borderStyle="round" borderColor="red" paddingX={1} paddingY={0}>
               <Text color="red" wrap="wrap">
                 {error}
               </Text>
             </Box>
-            <Text color="gray">
-              Check your provider configuration and try again.
-            </Text>
+            <Text color="gray">Check your provider configuration and try again.</Text>
           </Box>
         ) : report ? (
           /* Complete state */
@@ -185,10 +160,7 @@ export function GenerationScreen({
                 <Text color="gray" dimColor>
                   Grade:
                 </Text>
-                <Text
-                  bold
-                  color={getGradeTerminalColor(report.metadata.grade || "B")}
-                >
+                <Text bold color={getGradeTerminalColor(report.metadata.grade || "B")}>
                   {report.metadata.grade || "—"}
                 </Text>
               </Box>
@@ -212,19 +184,13 @@ export function GenerationScreen({
                     </Text>
                   )}
                   {report.findingSummary.warning > 0 && (
-                    <Text color="yellow">
-                      {report.findingSummary.warning} warnings
-                    </Text>
+                    <Text color="yellow">{report.findingSummary.warning} warnings</Text>
                   )}
                   {report.findingSummary.info > 0 && (
-                    <Text color="cyan">
-                      {report.findingSummary.info} info
-                    </Text>
+                    <Text color="cyan">{report.findingSummary.info} info</Text>
                   )}
                   {report.findingSummary.suggestion > 0 && (
-                    <Text color="green">
-                      {report.findingSummary.suggestion} suggestions
-                    </Text>
+                    <Text color="green">{report.findingSummary.suggestion} suggestions</Text>
                   )}
                 </Box>
               )}
@@ -244,10 +210,7 @@ export function GenerationScreen({
                 <StreamingOutput
                   agentStreams={agentStreams}
                   agentNames={agentNames}
-                  maxLinesPerAgent={Math.max(
-                    2,
-                    Math.min(6, streamingAvailableHeight - 2)
-                  )}
+                  maxLinesPerAgent={Math.max(2, Math.min(6, streamingAvailableHeight - 2))}
                   availableHeight={streamingAvailableHeight}
                 />
               </Box>
@@ -269,10 +232,7 @@ export function GenerationScreen({
       </Box>
 
       {/* Footer pinned at bottom */}
-      <Footer
-        actions={actions}
-        statusText={statusText}
-      />
+      <Footer actions={actions} statusText={statusText} />
     </Box>
   );
 }

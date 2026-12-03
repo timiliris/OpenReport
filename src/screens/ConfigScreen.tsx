@@ -1,15 +1,12 @@
-import React, { useState, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
 import Spinner from "ink-spinner";
-import { Header } from "../components/layout/Header.js";
-import { Footer } from "../components/layout/Footer.js";
+import React, { useEffect, useState } from "react";
 import { Container } from "../components/layout/Container.js";
-import {
-  detectInstalledClis,
-  type DetectedCli,
-} from "../config/cli-detection.js";
-import { useTerminalSize } from "../hooks/useTerminalSize.js";
+import { Footer } from "../components/layout/Footer.js";
+import { Header } from "../components/layout/Header.js";
+import { type DetectedCli, detectInstalledClis } from "../config/cli-detection.js";
 import type { OpenReportConfig } from "../config/schema.js";
+import { useTerminalSize } from "../hooks/useTerminalSize.js";
 import type { Screen } from "../types/index.js";
 
 export interface ConfigChanges {
@@ -35,15 +32,9 @@ const CLI_MODELS: Record<string, string[]> = {
 
 type ConfigField = "provider" | "model" | "concurrency" | "temperature" | "todoList";
 
-export function ConfigScreen({
-  config,
-  onNavigate,
-  onSave,
-}: ConfigScreenProps) {
+export function ConfigScreen({ config, onNavigate, onSave }: ConfigScreenProps) {
   const [selectedField, setSelectedField] = useState<number>(0);
-  const [currentProvider, setCurrentProvider] = useState(
-    config.defaultProvider
-  );
+  const [currentProvider, setCurrentProvider] = useState(config.defaultProvider);
   const [currentModel, setCurrentModel] = useState(config.defaultModel);
   const [concurrency, setConcurrency] = useState(config.agents.maxConcurrency);
   const [temperature, setTemperature] = useState(config.agents.temperature);
@@ -71,7 +62,7 @@ export function ConfigScreen({
         }
       }
     });
-  }, []);
+  }, [currentProvider]);
 
   // Only CLI agents are available for analysis
   const allProviders = detectedClis.map((c) => c.id);
@@ -127,8 +118,7 @@ export function ConfigScreen({
         case "provider": {
           if (allProviders.length === 0) break;
           const idx = allProviders.indexOf(currentProvider);
-          const newIdx =
-            (idx + direction + allProviders.length) % allProviders.length;
+          const newIdx = (idx + direction + allProviders.length) % allProviders.length;
           const newProvider = allProviders[newIdx];
           setCurrentProvider(newProvider);
           // Auto-select first model
@@ -147,9 +137,7 @@ export function ConfigScreen({
           break;
         }
         case "concurrency": {
-          setConcurrency((prev) =>
-            Math.min(10, Math.max(1, prev + direction))
-          );
+          setConcurrency((prev) => Math.min(10, Math.max(1, prev + direction)));
           break;
         }
         case "temperature": {
@@ -186,9 +174,7 @@ export function ConfigScreen({
 
       <Container>
         <Text bold>Configuration</Text>
-        <Text color="gray">
-          Use arrows to change values, Enter to save
-        </Text>
+        <Text color="gray">Use arrows to change values, Enter to save</Text>
 
         <Box flexDirection="column" paddingY={1}>
           {fields.map((field, i) => (
@@ -217,12 +203,8 @@ export function ConfigScreen({
             </Box>
           ) : detectedClis.length === 0 ? (
             <Box flexDirection="column">
-              <Text color="red">
-                No code agents detected on your system
-              </Text>
-              <Text color="gray">
-                Install one of: claude, gemini, codex
-              </Text>
+              <Text color="red">No code agents detected on your system</Text>
+              <Text color="gray">Install one of: claude, gemini, codex</Text>
             </Box>
           ) : (
             <Box flexDirection="column" gap={0}>
@@ -249,9 +231,7 @@ export function ConfigScreen({
               Configuration saved!
             </Text>
           ) : hasChanges ? (
-            <Text color="yellow">
-              Unsaved changes - press Enter or [s] to save
-            </Text>
+            <Text color="yellow">Unsaved changes - press Enter or [s] to save</Text>
           ) : (
             <Text color="gray">No changes</Text>
           )}
