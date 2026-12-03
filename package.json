@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check src/",
     "test": "bun test --coverage",
+    "audit": "bun audit --audit-level=high",
     "check": "bun run typecheck && bun run lint && bun run test",
     "dev": "bun run --watch bin/openreport.ts"
   },
@@ -37,12 +38,12 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.43",
-    "@ai-sdk/google": "^3.0.29",
-    "@ai-sdk/mistral": "^3.0.20",
-    "@ai-sdk/openai": "^3.0.28",
-    "@ai-sdk/provider": "^3.0.8",
-    "ai": "^6.0.85",
+    "@ai-sdk/anthropic": "^3.0.146",
+    "@ai-sdk/google": "^3.0.152",
+    "@ai-sdk/mistral": "^3.0.84",
+    "@ai-sdk/openai": "^3.0.147",
+    "@ai-sdk/provider": "^3.0.19",
+    "ai": "^6.0.342",
     "chalk": "^5.4.0",
     "clipanion": "^3.2.0",
     "ignore": "^7.0.0",
